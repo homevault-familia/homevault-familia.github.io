@@ -1371,5 +1371,7 @@ MCI18N.add('fr', {
  "Cartões": "Cartes",
  "Toque num cartão para ver os lançamentos": "Touchez une carte pour voir ses dépenses",
  "Voltar aos cartões": "Retour aux cartes",
- "Toque para escolher a subcategoria": "Touchez pour choisir la sous-catégorie"
+ "Toque para escolher a subcategoria": "Touchez pour choisir la sous-catégorie",
+ "O mês não é curto. <span>Falta um plano.</span>": "Le mois n’est pas trop court. <span>Il manque un plan.</span>",
+ "Não foi possível abrir a sua casa agora. Feche e abra o app de novo. Se continuar, crie uma casa ou use um convite.": "Impossible d’ouvrir votre foyer pour le moment. Fermez et rouvrez l’app. Si cela continue, créez un foyer ou utilisez une invitation."
 });

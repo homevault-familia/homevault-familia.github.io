@@ -26,7 +26,7 @@ var T = I18N.T;
 })();
 I18N.traduzirPagina(document.body);
 
-var VERSAO = '2.35.39';
+var VERSAO = '2.35.41';
 // Ao mudar a VERSAO com algo que o usuário percebe, acrescente uma entrada NO TOPO de NOVIDADES (20/11/2026).
 var NOVIDADES = [
   { v: '2.35.0', d: '23/11/2026', itens: [
@@ -3991,7 +3991,10 @@ function limparFormularios() {
   ['hist', 'rel', 'relcat', 'proj'].forEach(function (q) { $(q + '-custom-datas').style.display = 'none'; });
   $('hist-nav-mes').style.display = 'none';
 }
-function carregarCasa() {
+// 28/11/2026: uma falha passageira (token vencido, internet ruim) não desfaz mais a ligação da conta com a casa.
+// Tenta de novo uma vez com o login renovado; se ainda negar, mostra o aviso sem apagar usuarios/{uid}/casa
+// (criar uma casa ou aceitar um convite já sobrescreve esse campo, então apagar nunca foi necessário).
+function carregarCasa(tentativa) {
   carregando();
   db.ref('usuarios/' + S.user.uid + '/casa').once('value').then(function (snap) {
     var casa = snap.val();
@@ -4007,9 +4010,12 @@ function carregarCasa() {
     });
   }).catch(function (e) {
     if (e && /PERMISSION_DENIED|permission/i.test(e.code || e.message || '')) {
-      db.ref('usuarios/' + S.user.uid + '/casa').remove().catch(function () {});
+      if (!tentativa && auth.currentUser) {
+        auth.currentUser.getIdToken(true).then(function () { carregarCasa(1); }, function () { carregarCasa(1); });
+        return;
+      }
       mostrarEntrada('card-casa');
-      $('nc-erro').textContent = T('Você não tem mais acesso à casa anterior. Crie uma casa ou use um convite.');
+      $('nc-erro').textContent = T('Não foi possível abrir a sua casa agora. Feche e abra o app de novo. Se continuar, crie uma casa ou use um convite.');
     } else {
       carregando(T('Não foi possível conectar. Verifique a internet e abra o app de novo.'));
     }
