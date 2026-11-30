@@ -1373,5 +1373,11 @@ MCI18N.add('fr', {
  "Voltar aos cartões": "Retour aux cartes",
  "Toque para escolher a subcategoria": "Touchez pour choisir la sous-catégorie",
  "O mês não é curto. <span>Falta um plano.</span>": "Le mois n’est pas trop court. <span>Il manque un plan.</span>",
- "Não foi possível abrir a sua casa agora. Feche e abra o app de novo. Se continuar, crie uma casa ou use um convite.": "Impossible d’ouvrir votre foyer pour le moment. Fermez et rouvrez l’app. Si cela continue, créez un foyer ou utilisez une invitation."
+ "Não foi possível abrir a sua casa agora. Feche e abra o app de novo. Se continuar, crie uma casa ou use um convite.": "Impossible d’ouvrir votre foyer pour le moment. Fermez et rouvrez l’app. Si cela continue, créez un foyer ou utilisez une invitation.",
+ "‹ Voltar": "‹ Retour",
+ "📄 PDF": "📄 PDF",
+ "Gerando…": "Création…",
+ "📤 Enviar PDF": "📤 Envoyer le PDF",
+ "Não foi possível gerar o PDF neste aparelho": "Impossible de créer le PDF sur cet appareil",
+ "PDF pronto. Toque em Enviar PDF.": "PDF prêt. Touchez Envoyer le PDF."
 });

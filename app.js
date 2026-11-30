@@ -26,7 +26,7 @@ var T = I18N.T;
 })();
 I18N.traduzirPagina(document.body);
 
-var VERSAO = '2.35.41';
+var VERSAO = '2.35.42';
 // Ao mudar a VERSAO com algo que o usuário percebe, acrescente uma entrada NO TOPO de NOVIDADES (20/11/2026).
 var NOVIDADES = [
   { v: '2.35.0', d: '23/11/2026', itens: [
@@ -683,6 +683,8 @@ function irPara(tela) {
   $('nav').style.display = '';
   qsa('.tela').forEach(function (t) { t.classList.remove('ativa'); });
   $('tela-' + tela).classList.add('ativa');
+  var SUBREL = { categoria: 1, semana: 1, relcat: 1, projecao: 1 }; // 30/11/2026: o ‹ volta para onde você estava (Início ou Relatórios)
+  if (SUBREL[tela] && !SUBREL[S.tela]) S.voltarRel = S.tela && S.tela !== 'add' ? S.tela : 'relatorio';
   S.tela = tela;
   document.body.classList.toggle('na-tela-add', tela === 'add');
   var navMap = { categoria: 'relatorio', semana: 'relatorio', relcat: 'relatorio', projecao: 'relatorio' };
@@ -1610,16 +1612,12 @@ function compartilharHistorico() {
   compartilharTexto(msg);
 }
 function abrirImpressao(titulo, corpo) {
-  var w = window.open('', '_blank');
-  if (!w) { mostrarToast('⚠️', T('Permita pop-ups para gerar o PDF')); return; }
-  w.document.write('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(titulo) + '</title><style>' +
+  abrirFolha(titulo, '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(titulo) + '</title><style>' +
     'body{margin:0;padding:24px;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;color:#111827}h1{font-size:20px;margin:0 0 4px}.sub{color:#6b7280;font-size:13px;margin-bottom:16px}' +
     'table{width:100%;border-collapse:collapse}td{padding:7px 10px;border-bottom:1px solid #f3f4f6;font-size:13px}.dia td{background:#f8fafc;font-weight:800;color:#475569;font-size:12px;text-transform:uppercase}' +
     '.v{text-align:right;font-weight:700;white-space:nowrap}.tot{margin-top:14px;font-size:16px;font-weight:800;text-align:right}.pill{display:inline-block;margin:0 8px 8px 0;padding:5px 12px;border-radius:20px;font-size:12.5px;font-weight:700;border:1.5px solid}' +
     '@media print{.np{display:none}}</style></head><body>' + corpo +
-    T('<p class="np" style="margin-top:24px"><button onclick="window.print()" style="padding:10px 18px;font-size:15px;border-radius:10px;border:0;background:#1d4ed8;color:#fff">🖨️ Imprimir / Salvar PDF</button></p>') +
-    '<script>setTimeout(function(){window.print()},400)<\/script></body></html>');
-  w.document.close();
+    '</body></html>');
 }
 function exportarPDFHistorico() {
   var per = getPer('hist'), lista = per ? listaHistorico(per) : [];
@@ -2890,12 +2888,9 @@ function abrirRelatorioCompleto() {
   var D = { lanc: lanc, cats: catsComuns().map(function (c) { return { id: c.id, nome: nomeVis(c), cor: c.cor, orc: +c.orc || 0 }; }),
     limite: baseDisponivel(), periodo: S.cfg.periodo || periodoMesAtual(), simb: SIMB[moeda()] || '$', br: moeda() === 'BRL' || moeda() === 'EUR',
     i18n: I18N.dicionario ? I18N.dicionario() : null, lang: I18N.lang, mesesc: MESES_C.map(function (m) { return I18N.lang === 'en' ? m : m.toLowerCase(); }), diasem: DIAS_C.map(function (d) { return d.toLowerCase(); }) };
-  var w = window.open('', '_blank');
-  if (!w) { mostrarToast('⚠️', T('Permita pop-ups para abrir o relatório')); return; }
   var json = JSON.stringify(D).replace(/</g, '\\u003c');
   var nome = esc(S.cfg.nome || 'MinhaCasa');
-  w.document.open();
-  w.document.write('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
+  abrirFolha(S.cfg.nome || 'MinhaCasa', '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
     '<title>' + nome + T(' — Relatório</title><style>') + REL_CSS + '</style></head><body><div class="wrap">' +
     '<header class="top"><div><div class="kick">' + nome + T(' · Relatório</div><h1>Onde o orçamento está quebrando</h1></div><div class="stamp" id="stamp"></div></header>') +
     T('<div class="barra"><div class="fonte">Dados do app, lidos agora</div><button class="btn sec" id="btFechar" type="button">Fechar</button><button class="btn" id="btPdf" type="button">Salvar PDF</button></div>') +
@@ -2905,8 +2900,134 @@ function abrirRelatorioCompleto() {
     T('<span class="pcustom" id="pCustom" hidden><label>de <input type="date" id="pDe"></label><label>até <input type="date" id="pAte"></label><button type="button" class="btn" id="pOk">Aplicar</button></span></div>') +
     '<p class="paviso" id="pAviso" hidden></p>' +
     T('<div id="conteudo"><div class="vazio">Carregando…</div></div></div>') +
-    '<script>(' + motorRelatorio.toString() + ')(' + json + ');<\/script></body></html>');
-  w.document.close();
+    '<script>(' + motorRelatorio.toString() + ')(' + json + ');<\/script></body></html>', true);
+}
+// ═════════════ FOLHA: relatórios e PDFs dentro do app (30/11/2026) ═════════════
+// No app instalado no iPhone, uma janela nova não tem como voltar e o iPhone não deixa imprimir.
+// Agora o relatório abre por cima do app, com "‹ Voltar", e o PDF é gerado aqui mesmo e vai para o
+// menu de compartilhar (Salvar em Arquivos, Imprimir, WhatsApp, Mail…). No computador, continua a impressão normal.
+function ehIOS() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function estiloFolha() {
+  if ($('st-folha')) return;
+  var st = document.createElement('style'); st.id = 'st-folha';
+  st.textContent = '#folha-ov{position:fixed;inset:0;z-index:9000;background:#fff;display:flex;flex-direction:column}' +
+    '#folha-ov .fo-topo{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;background:#1e293b;color:#fff}' +
+    '#folha-ov .fo-topo button{border:0;border-radius:10px;padding:9px 14px;font:700 15px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;cursor:pointer}' +
+    '#folha-ov .fo-voltar{background:rgba(255,255,255,.14);color:#fff}#folha-ov .fo-pdf{background:#2563eb;color:#fff;margin-left:auto}#folha-ov .fo-pdf[disabled]{opacity:.6}' +
+    '#folha-ov .fo-tit{flex:1;min-width:0;font:600 14px -apple-system,BlinkMacSystemFont,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85}' +
+    '#folha-ov .fo-fr{flex:1;width:100%;border:0;background:#fff}';
+  document.head.appendChild(st);
+}
+function fecharFolha() { var ov = $('folha-ov'); if (ov) ov.parentNode.removeChild(ov); document.body.style.overflow = ''; }
+function abrirFolha(titulo, html, completo) {
+  estiloFolha(); fecharFolha();
+  var ov = document.createElement('div'); ov.id = 'folha-ov';
+  ov.innerHTML = '<div class="fo-topo"><button type="button" class="fo-voltar">' + T('‹ Voltar') + '</button><span class="fo-tit"></span><button type="button" class="fo-pdf">' + T('📄 PDF') + '</button></div><iframe class="fo-fr"></iframe>';
+  document.body.appendChild(ov); document.body.style.overflow = 'hidden';
+  ov.querySelector('.fo-tit').textContent = titulo;
+  var fr = ov.querySelector('.fo-fr'), bt = ov.querySelector('.fo-pdf'), pronto = null;
+  ov.querySelector('.fo-voltar').onclick = fecharFolha;
+  fr.onload = function () {
+    var d = fr.contentDocument; if (!d) return;
+    if (completo) { // o relatório completo tinha os próprios botões Fechar e Salvar PDF
+      var bf = d.getElementById('btFechar'), bp = d.getElementById('btPdf');
+      if (bf) bf.onclick = fecharFolha;
+      if (bp) bp.style.display = 'none';
+    }
+  };
+  fr.srcdoc = html;
+  var nome = String(titulo || 'MinhaCasa').replace(/[\\/:*?"<>|]+/g, '-').slice(0, 80);
+  bt.onclick = function () {
+    if (!ehIOS()) { // computador: impressão normal (com Salvar como PDF)
+      try { fr.contentWindow.focus(); fr.contentWindow.print(); return; } catch (e) {}
+    }
+    if (pronto) { compartilharPDF(pronto, nome); return; }
+    bt.disabled = true; bt.textContent = T('Gerando…');
+    gerarPDFFolha(fr, completo).then(function (blob) {
+      pronto = blob; bt.disabled = false; bt.textContent = T('📤 Enviar PDF');
+      compartilharPDF(blob, nome, true);
+    }).catch(function (e) {
+      console.warn('pdf:', e); bt.disabled = false; bt.textContent = T('📄 PDF');
+      mostrarToast('⚠️', T('Não foi possível gerar o PDF neste aparelho'));
+    });
+  };
+}
+function compartilharPDF(blob, nome, primeira) {
+  var f = null; try { f = new File([blob], nome + '.pdf', { type: 'application/pdf' }); } catch (e) {}
+  if (f && navigator.canShare && navigator.canShare({ files: [f] })) {
+    navigator.share({ files: [f], title: nome }).catch(function (e) {
+      // o iPhone às vezes exige um toque novo depois de gerar: o botão já virou "Enviar PDF"
+      if (primeira && e && e.name === 'NotAllowedError') mostrarToast('📄', T('PDF pronto. Toque em Enviar PDF.'));
+    });
+    return;
+  }
+  var u = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = u; a.download = nome + '.pdf'; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
+}
+// Fotografa a página do relatório (SVG foreignObject → canvas) em páginas A4 e monta um PDF com essas imagens.
+function gerarPDFFolha(fr, completo) {
+  var w = fr.contentWindow, d = fr.contentDocument, LARG = 794, ESC = 2, larOrig = fr.style.width, posOrig = fr.style.position;
+  var esperar = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  fr.style.position = 'fixed'; fr.style.left = '-10000px'; fr.style.top = '0'; fr.style.width = LARG + 'px'; fr.style.height = '50px'; // baixa: a altura medida é só a do conteúdo
+  try { w.dispatchEvent(new Event('beforeprint')); } catch (e) {} // relatório completo: versão para PDF
+  var restaurar = function () {
+    try { w.dispatchEvent(new Event('afterprint')); } catch (e) {}
+    fr.style.position = posOrig; fr.style.left = ''; fr.style.top = ''; fr.style.width = larOrig; fr.style.height = '';
+  };
+  return esperar(250).then(function () {
+    var raiz = d.documentElement, alt = Math.max(raiz.scrollHeight, d.body ? d.body.scrollHeight : 0);
+    // pontos onde dá para cortar a página sem partir uma linha ao meio
+    var cortes = [].slice.call(d.querySelectorAll('tr, li, h1, h2, h3, section, .card, p, table')).map(function (el) { var r = el.getBoundingClientRect(); return Math.round(r.bottom + (w.scrollY || 0)); });
+    var clone = raiz.cloneNode(true);
+    [].slice.call(clone.querySelectorAll('script, .np, .barra, .periodo, .ajuda-q, button')).forEach(function (el) { el.parentNode && el.parentNode.removeChild(el); });
+    var xhtml = new XMLSerializer().serializeToString(clone);
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + LARG + '" height="' + alt + '"><foreignObject x="0" y="0" width="100%" height="100%">' + xhtml + '</foreignObject></svg>';
+    restaurar();
+    return new Promise(function (ok, erro) {
+      var img = new Image();
+      img.onload = function () { ok({ img: img, alt: alt, cortes: cortes }); };
+      img.onerror = function () { erro(new Error('svg')); };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    });
+  }, function (e) { restaurar(); throw e; }).then(function (x) {
+    var PAG = Math.round(LARG * 1.4142), paginas = [], y = 0;
+    var cortes = x.cortes.filter(function (c) { return c > 0; }).sort(function (a, b) { return a - b; });
+    while (y < x.alt - 4) {
+      var fim = Math.min(y + PAG, x.alt);
+      if (fim < x.alt) { var bom = cortes.filter(function (c) { return c > y + PAG * 0.5 && c <= y + PAG; }).pop(); if (bom) fim = bom; }
+      var cv = document.createElement('canvas'); cv.width = LARG * ESC; cv.height = Math.ceil((fim - y) * ESC);
+      var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+      cx.drawImage(x.img, 0, y, LARG, fim - y, 0, 0, cv.width, cv.height);
+      var b64 = cv.toDataURL('image/jpeg', 0.88).split(',')[1], bin = atob(b64), u8 = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      paginas.push({ jpg: u8, w: cv.width, h: cv.height });
+      y = fim;
+    }
+    return new Blob([pdfDeImagens(paginas)], { type: 'application/pdf' });
+  });
+}
+// PDF mínimo: uma imagem JPEG por página, largura A4 (595 pt)
+function pdfDeImagens(paginas) {
+  var partes = [], tam = 0, offs = [], enc = new TextEncoder();
+  var add = function (x) { var b = typeof x === 'string' ? enc.encode(x) : x; partes.push(b); tam += b.length; };
+  var obj = function (n, corpo) { offs[n] = tam; add(n + ' 0 obj\n'); corpo(); add('\nendobj\n'); };
+  add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  var n = paginas.length, kids = [];
+  for (var i = 0; i < n; i++) kids.push((3 + i * 3) + ' 0 R');
+  obj(1, function () { add('<< /Type /Catalog /Pages 2 0 R >>'); });
+  obj(2, function () { add('<< /Type /Pages /Count ' + n + ' /Kids [' + kids.join(' ') + '] >>'); });
+  paginas.forEach(function (p, i) {
+    var np = 3 + i * 3, W = 595.28, H = +(W * p.h / p.w).toFixed(2);
+    var cont = 'q ' + W + ' 0 0 ' + H + ' 0 0 cm /Im0 Do Q';
+    obj(np, function () { add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + H + '] /Resources << /XObject << /Im0 ' + (np + 2) + ' 0 R >> >> /Contents ' + (np + 1) + ' 0 R >>'); });
+    obj(np + 1, function () { add('<< /Length ' + cont.length + ' >>\nstream\n' + cont + '\nendstream'); });
+    obj(np + 2, function () { add('<< /Type /XObject /Subtype /Image /Width ' + p.w + ' /Height ' + p.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + p.jpg.length + ' >>\nstream\n'); add(p.jpg); add('\nendstream'); });
+  });
+  var total = 3 + n * 3, xref = tam, linhas = ['xref', '0 ' + total, '0000000000 65535 f '];
+  for (var k = 1; k < total; k++) linhas.push(String(offs[k]).padStart(10, '0') + ' 00000 n ');
+  add(linhas.join('\n') + '\ntrailer\n<< /Size ' + total + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF');
+  return new Blob(partes, { type: 'application/pdf' });
 }
 function ligarBotaoRelatorioCompleto() {
   // o atalho agora faz parte da central de Relatórios (index.html)
@@ -4287,6 +4408,7 @@ function ligarEventos() {
   document.addEventListener('click', function (e) {
     var t = e.target, b;
     if ((b = t.closest('[data-acao="sair"]'))) { sair(); return; }
+    if ((b = t.closest('.btn-voltar[data-ir="relatorio"]'))) { irPara(S.voltarRel || 'relatorio'); return; }
     if ((b = t.closest('[data-ir]'))) { if (b.dataset.ir === 'add') S.add.editId = null; if (b.dataset.ir === 'historico') { S.histVista = 'cartoes'; S.histCartao = null; } irPara(b.dataset.ir); return; }
     if ((b = t.closest('[data-editar]'))) { if (somenteLeitura()) { avisarSomenteLeitura(); return; } S.voltarPara = S.tela === 'add' ? 'inicio' : S.tela; editarLancamento(b.dataset.editar); return; }
     if ((b = t.closest('[data-excluir]'))) { excluir(b.dataset.excluir); return; }
