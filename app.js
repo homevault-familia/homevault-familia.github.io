@@ -26,7 +26,7 @@ var T = I18N.T;
 })();
 I18N.traduzirPagina(document.body);
 
-var VERSAO = '2.35.46';
+var VERSAO = '2.35.47';
 // Ao mudar a VERSAO com algo que o usuário percebe, acrescente uma entrada NO TOPO de NOVIDADES (20/11/2026).
 var NOVIDADES = [
   { v: '2.35.0', d: '23/11/2026', itens: [
@@ -684,6 +684,7 @@ function irPara(tela) {
   qsa('.tela').forEach(function (t) { t.classList.remove('ativa'); });
   $('tela-' + tela).classList.add('ativa');
   var SUBREL = { categoria: 1, semana: 1, relcat: 1, projecao: 1 }; // 30/11/2026: o ‹ volta para onde você estava (Início ou Relatórios)
+  if (tela === 'ajustes' && S.tela !== 'ajustes') S.ajPg = null; // 01/12/2026: Ajustes sempre abre na lista
   if (SUBREL[tela] && !SUBREL[S.tela]) S.voltarRel = S.tela && S.tela !== 'add' ? S.tela : 'relatorio';
   S.tela = tela;
   document.body.classList.toggle('na-tela-add', tela === 'add');
@@ -3215,6 +3216,95 @@ function renderAjustes() {
   $('aj-conta').textContent = T('Conectado como ') + (S.user.email || '') + '.';
   $('aj-versao').textContent = VERSAO;
   if ($('aj-novidades')) $('aj-novidades').onclick = function () { mostrarNovidades(true); };
+  montarMenuAjustes();
+}
+// Ajustes em lista agrupada (01/12/2026): cada seção virou uma linha com ícone, valor atual e seta; tocar abre só aquela parte.
+// As seções continuam as mesmas (mesmos campos e botões), só que guardadas em "páginas" que aparecem uma de cada vez.
+var AJ_PG = {
+  casa: { t: 'Casa', ic: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>', cor: '#185FA5', acha: '#aj-nome' },
+  idioma: { t: 'Idioma', ic: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>', cor: '#0F6E56', acha: '#aj-idiomas' },
+  membros: { t: 'Membros', ic: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>', cor: '#5F5E5A', acha: '#aj-membros' },
+  convidar: { t: 'Convidar alguém da casa', ic: '<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20a6.5 6.5 0 0 1 13 0"/><path d="M19 8v6M16 11h6"/>', cor: '#993556', acha: '#ajd-convidar' },
+  cats: { t: 'Categorias e orçamentos', ic: '<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>', cor: '#D85A30', acha: '#ajd-cats' },
+  cartoes: { t: 'Cartões', ic: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/>', cor: '#534AB7', acha: '#ajd-cartoes' },
+  pay: { t: 'Lançar ao pagar', ic: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>', cor: '#1D9E75', acha: '#aj-applepay' },
+  banco: { t: 'Conferir com o banco', ic: '<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>', cor: '#3B6D11', acha: '#aj-conferir' },
+  lojas: { t: 'Nomes de lojas', ic: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/>', cor: '#BA7517', acha: '#aj-juntar' },
+  teste: { t: 'Ambiente de teste', ic: '<path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/>', cor: '#A32D2D', acha: '#aj-limpar-teste' },
+  backup: { t: 'Backup', ic: '<path d="M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 8a4 4 0 0 1 0 10"/><path d="M12 12v8M9 15l3-3 3 3"/>', cor: '#378ADD', acha: '#aj-exp-json' },
+  conta: { t: 'Conta e segurança', ic: '<rect x="4.5" y="11" width="15" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/>', cor: '#444441', acha: '#aj-conta' }
+};
+var AJ_GRUPOS = [['Sua casa', ['casa', 'idioma', 'membros', 'convidar']], ['Orçamento', ['cats', 'cartoes']], ['Automação', ['pay', 'banco', 'lojas']], ['Dados e conta', ['backup', 'conta', 'novidades', 'teste']]];
+function estiloAjLista() {
+  if ($('st-ajl')) return;
+  var st = document.createElement('style'); st.id = 'st-ajl';
+  st.textContent = '#aj-menu .ajl-gp{font-size:12.5px;font-weight:700;letter-spacing:.3px;color:#64748b;margin:16px 6px 7px;text-transform:uppercase}#aj-menu .ajl-gp:first-child{margin-top:4px}' +
+    '#aj-menu .ajl-ls{background:#fff;border:1px solid #eef1f5;border-radius:16px;padding:0 14px}' +
+    '.ajl-rw{display:flex;align-items:center;gap:12px;width:100%;padding:11px 0;border:0;border-bottom:1px solid #f1f4f8;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}.ajl-rw:last-child{border-bottom:0}' +
+    '.ajl-ic{width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex:none;color:#fff}.ajl-ic svg{width:19px;height:19px}' +
+    '.ajl-n{flex:1;min-width:0;font-size:15px;font-weight:600;color:#0f172a}.ajl-v{font-size:13px;color:#64748b;white-space:nowrap;max-width:42%;overflow:hidden;text-overflow:ellipsis}.ajl-ch{color:#94a3b8;font-size:20px;line-height:1;margin-left:2px}' +
+    '.ajl-ver{text-align:center;font-size:11px;color:#6b7280;margin:16px 0 6px}' +
+    '.aj-pg > .aj-sec, .aj-pg > details > summary, .aj-pg > #aj-limpar-teste > .aj-sec{display:none}.aj-pg > details > .card:first-of-type, .aj-pg > .card:first-of-type{margin-top:0}' +
+    '#aj-voltar{flex:none}#tela-ajustes .topo-add{justify-content:flex-start;gap:12px}';
+  document.head.appendChild(st);
+}
+function montarMenuAjustes() {
+  var tela = $('tela-ajustes'), cont = tela && tela.querySelector('.conteudo'); if (!cont) return;
+  estiloAjLista();
+  if (!$('aj-menu')) { // uma vez só: separa as seções em páginas
+    var filhos = [].slice.call(cont.children), atual = null, nov = $('aj-novidades'), ver = $('aj-versao') && $('aj-versao').parentNode;
+    filhos.forEach(function (el) {
+      if (el === nov || el === ver) return;
+      var abre = el.classList.contains('aj-sec') || el.tagName === 'DETAILS' || el.id === 'aj-limpar-teste';
+      if (abre || !atual) { atual = document.createElement('div'); atual.className = 'aj-pg'; cont.insertBefore(atual, el); }
+      atual.appendChild(el);
+    });
+    [].slice.call(cont.querySelectorAll('.aj-pg')).forEach(function (pg) {
+      Object.keys(AJ_PG).forEach(function (k) { if (pg.querySelector(AJ_PG[k].acha) || pg.matches(AJ_PG[k].acha)) pg.dataset.pg = k; });
+      var d = pg.querySelector('details'); if (d) d.open = true;
+    });
+    if (nov) nov.style.display = 'none';
+    if (ver) ver.className = 'ajl-ver';
+    var menu = document.createElement('div'); menu.id = 'aj-menu'; cont.insertBefore(menu, cont.firstChild);
+    if (ver) cont.appendChild(ver);
+    menu.onclick = function (e) {
+      var b = e.target.closest && e.target.closest('[data-ajpg]'); if (!b) return;
+      if (b.dataset.ajpg === 'novidades') { mostrarNovidades(true); return; }
+      S.ajPg = b.dataset.ajpg; montarMenuAjustes(); try { window.scrollTo(0, 0); } catch (x) {}
+    };
+    var topo = tela.querySelector('.topo-add');
+    var bv = document.createElement('button'); bv.type = 'button'; bv.className = 'btn-voltar'; bv.id = 'aj-voltar'; bv.setAttribute('aria-label', T('Voltar'));
+    bv.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+    bv.onclick = function () { S.ajPg = null; montarMenuAjustes(); try { window.scrollTo(0, 0); } catch (x) {} };
+    topo.insertBefore(bv, topo.firstChild);
+  }
+  var pgs = [].slice.call(cont.querySelectorAll('.aj-pg')), tem = {};
+  pgs.forEach(function (pg) { tem[pg.dataset.pg] = pg; });
+  var testeVisivel = $('aj-limpar-teste') && $('aj-limpar-teste').style.display !== 'none';
+  if (S.ajPg && !tem[S.ajPg]) S.ajPg = null;
+  pgs.forEach(function (pg) { pg.style.display = S.ajPg && pg.dataset.pg === S.ajPg ? '' : 'none'; });
+  var menu = $('aj-menu'), ver = cont.querySelector('.ajl-ver');
+  menu.style.display = S.ajPg ? 'none' : ''; if (ver) ver.style.display = S.ajPg ? 'none' : '';
+  $('aj-voltar').style.display = S.ajPg ? '' : 'none';
+  tela.querySelector('.topo-add h2').textContent = S.ajPg ? T(AJ_PG[S.ajPg].t) : T('Ajustes');
+  if (S.ajPg) return;
+  var lingua = $('aj-idiomas') && $('aj-idiomas').querySelector('.on, .ativo, [aria-pressed="true"]');
+  var nCats = todasCats().length, nCt = cartoes().length, nM = Object.keys(S.membros || {}).length;
+  var val = {
+    casa: S.cfg.nome || '', idioma: lingua ? lingua.textContent : '',
+    membros: nM === 1 ? T('1 pessoa') : T('{n} pessoas', { n: nM }),
+    cats: nCats === 1 ? T('1 categoria') : T('{n} categorias', { n: nCats }),
+    cartoes: nCt ? (nCt === 1 ? T('1 cartão') : T('{n} cartões', { n: nCt })) : T('Nenhum')
+  };
+  menu.innerHTML = AJ_GRUPOS.map(function (g) {
+    var itens = g[1].filter(function (k) { return k === 'novidades' ? !!$('aj-novidades') : tem[k] && (k !== 'teste' || testeVisivel); });
+    if (!itens.length) return '';
+    return '<div class="ajl-gp">' + T(g[0]) + '</div><div class="ajl-ls">' + itens.map(function (k) {
+      var d = k === 'novidades' ? { t: 'Novidades do app', ic: '<path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9"/><path d="M10 20a2 2 0 0 0 4 0"/>', cor: '#D4537E' } : AJ_PG[k];
+      return '<button type="button" class="ajl-rw" data-ajpg="' + k + '"><span class="ajl-ic" style="background:' + d.cor + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d.ic + '</svg></span>' +
+        '<span class="ajl-n">' + T(d.t) + '</span><span class="ajl-v">' + esc(val[k] || '') + '</span><span class="ajl-ch" aria-hidden="true">›</span></button>';
+    }).join('') + '</div>';
+  }).join('');
 }
 function salvarCasaAj() {
   var nome = $('aj-nome').value.trim();

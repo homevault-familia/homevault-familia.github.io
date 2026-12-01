@@ -1404,5 +1404,21 @@ MCI18N.add('en', {
  "Gasto no período": "Spent in the period",
  "Ver todos ›": "See all ›",
  "Sem uso neste período:": "Not used this period:",
- "{p}% do total": "{p}% of total"
+ "{p}% do total": "{p}% of total",
+ "Automação": "Automation",
+ "Dados e conta": "Data and account",
+ "Lançar ao pagar": "Log when you pay",
+ "Conferir com o banco": "Check against the bank",
+ "Nomes de lojas": "Store names",
+ "Ambiente de teste": "Test environment",
+ "Conta e segurança": "Account and security",
+ "Novidades do app": "What’s new",
+ "1 pessoa": "1 person",
+ "{n} pessoas": "{n} people",
+ "1 categoria": "1 category",
+ "{n} categorias": "{n} categories",
+ "1 cartão": "1 card",
+ "{n} cartões": "{n} cards",
+ "Nenhum": "None",
+ "Voltar": "Back"
 });
