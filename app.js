@@ -26,7 +26,7 @@ var T = I18N.T;
 })();
 I18N.traduzirPagina(document.body);
 
-var VERSAO = '2.35.45';
+var VERSAO = '2.35.46';
 // Ao mudar a VERSAO com algo que o usuário percebe, acrescente uma entrada NO TOPO de NOVIDADES (20/11/2026).
 var NOVIDADES = [
   { v: '2.35.0', d: '23/11/2026', itens: [
@@ -1548,11 +1548,12 @@ function listaHistorico(per) {
     .sort(function (a, b) { return b.data.localeCompare(a.data) || b.ts - a.ts; });
 }
 function renderizarHistorico() {
+  estiloHist2();
   $('label-hist').textContent = nomeMes(S.mesHist);
   var per = getPer('hist'), el = $('corpo-historico');
   if (!per) { el.innerHTML = T('<div class="vazio">Selecione as datas do período</div>'); return; }
   // Com cartões (24/11/2026): primeiro só os cartões na tela; tocar num deles (ou em Todos) abre os lançamentos
-  if (usaCartoes() && S.histVista !== 'lista') { el.innerHTML = cartoesFiltroHist(per, true); ligarFiltroHist(); return; }
+  if (usaCartoes() && S.histVista !== 'lista') { el.innerHTML = resumoCartoesHist(per); ligarFiltroHist(); return; }
   var lista = listaHistorico(per);
   var filtro = '';
   if (usaCartoes()) {
@@ -1589,6 +1590,78 @@ function cartoesFiltroHist(per, grade) {
       '<span class="cc-val">' + semCent(tot[o.id] || 0) + (grade ? '<small>' + (qt[o.id] === 1 ? T('1 compra') : T('{n} compras', { n: qt[o.id] || 0 })) + '</small>' : '') + '</span></button>';
   }).join('') + '</div>';
 }
+// Histórico em lista compacta (01/12/2026): resumo do período com a barra dividida por cartão, uma linha por cartão
+// usado (mini cartão, valor, % do total) e os sem uso agrupados no fim. WhatsApp e PDF viraram um ícone de compartilhar no topo.
+function estiloHist2() {
+  var wa = $('hist-wa'); if (wa && wa.parentNode && wa.parentNode.style.display !== 'none') wa.parentNode.style.display = 'none';
+  var topo = document.querySelector('#tela-historico .topo-add');
+  if (topo && !$('hist-share')) {
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'hist-share'; b.className = 'hs-btn'; b.setAttribute('aria-label', T('Compartilhar'));
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+    b.onclick = abrirMenuCompartilharHist; topo.appendChild(b);
+  }
+  if ($('st-hist2')) return;
+  var st = document.createElement('style'); st.id = 'st-hist2';
+  st.textContent = '.hs-btn{flex:none;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}' +
+    '.hr-res{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:#fff;border:1px solid #eef1f5;border-radius:16px;padding:14px 16px;margin:0 0 12px;cursor:pointer}' +
+    '.hr-l1{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#64748b}.hr-ver{color:#1d4ed8;font-weight:700;font-size:13px}' +
+    '.hr-tot{font-size:26px;font-weight:800;color:#0f172a;margin:2px 0 12px;letter-spacing:-.3px}' +
+    '.hr-barra{display:flex;height:10px;border-radius:6px;overflow:hidden;gap:2px;background:#eef1f5}.hr-barra span{display:block;height:100%}' +
+    '.hr-leg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:9px;font-size:12px;color:#64748b}.hr-leg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:0}' +
+    '.hr-dica{font-size:12.5px;color:#64748b;margin:2px 4px 8px}' +
+    '.hr-lista{background:#fff;border:1px solid #eef1f5;border-radius:16px;padding:2px 14px}' +
+    '.hr-lin{display:flex;align-items:center;gap:12px;width:100%;padding:12px 0;border:0;border-bottom:1px solid #f1f4f8;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}.hr-lin:last-child{border-bottom:0}' +
+    '.hr-mini{position:relative;width:46px;height:30px;border-radius:6px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px}.hr-mini .ch{position:absolute;left:6px;top:9px;width:9px;height:7px;border-radius:2px;background:linear-gradient(135deg,#f6dc8a,#d4a93f)}' +
+    '.hr-meio{flex:1;min-width:0}.hr-nome,.hr-sub,.hr-val,.hr-pct{display:block}.hr-nome{font-size:15px;font-weight:700;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hr-sub{font-size:12px;color:#64748b}' +
+    '.hr-dir{text-align:right}.hr-val{font-size:15px;font-weight:700;color:#0f172a;white-space:nowrap}.hr-pct{font-size:12px;color:#64748b}.hr-chev{color:#94a3b8;font-size:20px;line-height:1}' +
+    '.hr-sem{display:flex;align-items:center;gap:8px;width:100%;margin:10px 0 0;padding:8px 4px;border:0;background:none;font:inherit;font-size:13px;color:#64748b;text-align:left;cursor:pointer}.hr-sem b{font-weight:600}' +
+    '.hr-sem .sv{display:inline-block;transition:transform .2s}.hr-sem.on .sv{transform:rotate(90deg)}' +
+    '.hs-ov{position:fixed;inset:0;z-index:9000;background:rgba(15,23,42,.35);display:flex;align-items:flex-end;justify-content:center}' +
+    '.hs-folha{width:100%;max-width:520px;background:#fff;border-radius:18px 18px 0 0;padding:14px 16px calc(env(safe-area-inset-bottom) + 14px)}' +
+    '.hs-tit{font-size:13px;color:#64748b;margin:0 4px 10px}.hs-op{display:flex;align-items:center;gap:12px;width:100%;padding:13px 12px;border:0;border-radius:12px;background:#f5f7fa;font:inherit;font-size:15px;font-weight:600;color:#0f172a;margin-bottom:8px;cursor:pointer;text-align:left}' +
+    '.hs-op .ico{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff}.hs-cancel{width:100%;padding:12px;border:0;background:none;font:inherit;font-weight:700;color:#64748b;cursor:pointer}';
+  document.head.appendChild(st);
+}
+function abrirMenuCompartilharHist() {
+  var ct = S.histVista === 'lista' && S.histCartao ? cartaoPorId(S.histCartao) : null;
+  var ov = document.createElement('div'); ov.className = 'hs-ov';
+  ov.innerHTML = '<div class="hs-folha" role="dialog"><div class="hs-tit">' + (ct ? T('Compartilhar os lançamentos de {c}', { c: esc(ct.nome) }) : S.histCartao === '_sem' && S.histVista === 'lista' ? T('Compartilhar os lançamentos sem cartão') : T('Compartilhar todos os lançamentos do período')) + '</div>' +
+    '<button type="button" class="hs-op" data-hs="wa"><span class="ico" style="background:#16a34a">💬</span>WhatsApp</button>' +
+    '<button type="button" class="hs-op" data-hs="pdf"><span class="ico" style="background:#1d4ed8">📄</span>PDF</button>' +
+    '<button type="button" class="hs-cancel">' + T('Cancelar') + '</button></div>';
+  var fechar = function () { if (ov.parentNode) ov.parentNode.removeChild(ov); };
+  ov.onclick = function (e) {
+    var op = e.target.closest && e.target.closest('[data-hs]');
+    if (op) { fechar(); if (op.dataset.hs === 'wa') compartilharHistorico(); else exportarPDFHistorico(); return; }
+    if (e.target === ov || (e.target.closest && e.target.closest('.hs-cancel'))) fechar();
+  };
+  document.body.appendChild(ov);
+}
+function resumoCartoesHist(per) {
+  var todos = lancamentosPeriodo(lancamentos(), per).filter(function (l) { return l.cat !== PARC; }), tot = { '': 0, _sem: 0 }, qt = { '': 0 };
+  todos.forEach(function (l) { var k = cartaoPorId(l.cartao) ? l.cartao : '_sem'; tot[k] = (tot[k] || 0) + l.valor; tot[''] += l.valor; if (l.valor > 0) { qt[k] = (qt[k] || 0) + 1; qt['']++; } });
+  var ops = opcoesCartao().map(function (c) { return { id: c.id, nome: c.nome, banco: c.banco, cor: c.cor || '#334155', din: !!c.din }; });
+  if (tot._sem || qt._sem) ops.push({ id: '_sem', nome: T('Sem cartão'), cor: '#94a3b8', sem: true });
+  var usados = ops.filter(function (o) { return Math.abs(tot[o.id] || 0) >= 0.005 || qt[o.id]; }).sort(function (a, b) { return (tot[b.id] || 0) - (tot[a.id] || 0); });
+  var semUso = ops.filter(function (o) { return usados.indexOf(o) < 0; }), T0 = tot[''];
+  var pos = usados.filter(function (o) { return (tot[o.id] || 0) > 0; }), somaPos = pos.reduce(function (a, o) { return a + tot[o.id]; }, 0);
+  var pct = function (v) { return somaPos > 0 ? Math.round(v / somaPos * 100) : 0; };
+  var barra = pos.map(function (o) { return '<span style="flex:' + tot[o.id].toFixed(2) + ';background:' + esc(o.cor) + '"></span>'; }).join('');
+  var leg = pos.slice(0, 4).map(function (o) { return '<span><i style="background:' + esc(o.cor) + '"></i>' + esc(o.nome) + ' ' + pct(tot[o.id]) + '%</span>'; }).join('') +
+    (pos.length > 4 ? '<span><i style="background:#cbd5e1"></i>' + T('Outros') + ' ' + pct(pos.slice(4).reduce(function (a, o) { return a + tot[o.id]; }, 0)) + '%</span>' : '');
+  var linha = function (o) {
+    var mini = o.din ? '<span class="hr-mini" style="background:' + esc(o.cor) + '">💵</span>' : o.sem ? '<span class="hr-mini" style="background:' + esc(o.cor) + '">?</span>' : '<span class="hr-mini" style="background:' + esc(o.cor) + '"><span class="ch"></span></span>';
+    var n = qt[o.id] || 0;
+    return '<button type="button" class="hr-lin" data-histct="' + esc(o.id) + '">' + mini +
+      '<span class="hr-meio"><span class="hr-nome">' + esc(o.nome) + '</span><span class="hr-sub">' + (n === 1 ? T('1 compra') : T('{n} compras', { n: n })) + (o.banco && !o.din ? ' · ' + esc(o.banco) : '') + '</span></span>' +
+      '<span class="hr-dir"><span class="hr-val">' + formatar(tot[o.id] || 0) + '</span><span class="hr-pct">' + ((tot[o.id] || 0) > 0 ? T('{p}% do total', { p: pct(tot[o.id]) }) : '') + '</span></span><span class="hr-chev" aria-hidden="true">›</span></button>';
+  };
+  return '<button type="button" class="hr-res" data-histct=""><span class="hr-l1"><span>' + T('Gasto no período') + ' · ' + (qt[''] === 1 ? T('1 compra') : T('{n} compras', { n: qt[''] })) + '</span><span class="hr-ver">' + T('Ver todos ›') + '</span></span>' +
+      '<span class="hr-tot" style="display:block">' + formatar(T0) + '</span>' + (barra ? '<span class="hr-barra">' + barra + '</span><span class="hr-leg">' + leg + '</span>' : '') + '</button>' +
+    (usados.length ? '<div class="hr-dica">' + T('Toque num cartão para ver os lançamentos') + '</div><div class="hr-lista">' + usados.map(linha).join('') + '</div>' : '<div class="vazio">' + T('📭 Sem lançamentos neste período') + '</div>') +
+    (semUso.length ? '<button type="button" class="hr-sem' + (S.histSemAberto ? ' on' : '') + '" id="hr-sem"><span class="sv" aria-hidden="true">›</span><span>' + T('Sem uso neste período:') + ' <b>' + semUso.map(function (o) { return esc(o.nome); }).join(', ') + '</b></span></button>' +
+      (S.histSemAberto ? '<div class="hr-lista">' + semUso.map(linha).join('') + '</div>' : '') : '');
+}
 function corClara(hex) { var m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return false; var n = parseInt(m[1], 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) > 170; }
 function ligarFiltroHist() {
   var on = document.querySelector('.cc.on'), fila = on && on.parentNode; if (fila) fila.scrollLeft = Math.max(0, on.offsetLeft - fila.offsetLeft - (fila.clientWidth - on.offsetWidth) / 2); // cartão escolhido sempre à vista
@@ -1596,6 +1669,7 @@ function ligarFiltroHist() {
     var daGrade = S.histVista !== 'lista'; S.histCartao = b.dataset.histct || null; S.histVista = 'lista'; renderizarHistorico();
     if (daGrade) try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
   }; });
+  var hs = $('hr-sem'); if (hs) hs.onclick = function () { S.histSemAberto = !S.histSemAberto; renderizarHistorico(); };
   var v = $('cc-voltar'); if (v) v.onclick = function () { S.histVista = 'cartoes'; S.histCartao = null; renderizarHistorico(); };
 }
 function compartilharTexto(msg) {
