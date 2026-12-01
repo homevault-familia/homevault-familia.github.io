@@ -26,7 +26,7 @@ var T = I18N.T;
 })();
 I18N.traduzirPagina(document.body);
 
-var VERSAO = '2.35.43';
+var VERSAO = '2.35.45';
 // Ao mudar a VERSAO com algo que o usuário percebe, acrescente uma entrada NO TOPO de NOVIDADES (20/11/2026).
 var NOVIDADES = [
   { v: '2.35.0', d: '23/11/2026', itens: [
@@ -782,6 +782,7 @@ function renderizar() {
 
 // Distribuição por categoria em sanfona (24/11/2026): barrinha do orçamento em cada linha; tocar abre o detalhe da categoria
 function renderizarPizza(TT, p) {
+  if (!$('st-anel')) { var sa = document.createElement('style'); sa.id = 'st-anel'; sa.textContent = '.dc-anel{position:relative;width:48px;height:48px;flex-shrink:0;display:block}.dc-anel svg{display:block}.dc-anel-ic{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}.dc-ico{width:21px;height:21px}.dc-cab .dc-l2{margin-top:3px}.dc-lista .dc-item{border-bottom:0;box-shadow:0 1px 0 #dfe4ec,0 2px 0 #fff}.dc-lista .dc-item:last-child{box-shadow:none}'; document.head.appendChild(sa); }
   var tots = TT.tots, total = TT.comum, hj = hoje(), el = $('pizza-wrap');
   var faltam = hj >= p.inicio && hj <= p.fim ? diasEntre(hj, p.fim) + 1 : 0;
   var linhas = todasCats().map(function (c) {
@@ -793,12 +794,15 @@ function renderizarPizza(TT, p) {
     var c = L.c, v = L.v, cor, larg, rot;
     if (L.orc > 0) { cor = v > L.orc ? '#dc2626' : L.pct >= 80 ? '#f59e0b' : '#16a34a'; larg = Math.max(0, Math.min(100, L.pct)); rot = Math.round(L.pct) + '%'; }
     else { cor = '#94a3b8'; larg = Math.max(0, v / maxSem * 100); rot = v < 0 ? T('devolução') : (total > 0 ? Math.round(v / total * 100) : 0) + '% ' + T('do total'); }
-    var aberta = S.dcAberta === c.id;
+    var aberta = S.dcAberta === c.id, R = 20, CIRC = 2 * Math.PI * R, arco = Math.max(0, Math.min(1, (L.orc > 0 ? larg : (total > 0 ? v / total * 100 : 0)) / 100)) * CIRC; // sem orçamento: o anel é a fatia do total
+    // 01/12/2026: anel em volta do ícone no lugar da barra; a cor do anel é a situação (verde, laranja, vermelho), o ícone fica na cor da categoria
+    var anel = '<span class="dc-anel"><svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><circle cx="24" cy="24" r="' + R + '" fill="none" stroke="#e8ecf2" stroke-width="3.5"/>' +
+      (arco > 0.5 ? '<circle cx="24" cy="24" r="' + R + '" fill="none" stroke="' + cor + '" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="' + arco.toFixed(1) + ' ' + CIRC.toFixed(1) + '" transform="rotate(-90 24 24)"/>' : '') +
+      '</svg><span class="dc-anel-ic" style="color:' + esc(c.cor || '#475569') + '">' + icoCat(nomeVis(c), c.emoji, 'dc-ico') + '</span></span>';
     return '<div class="dc-item' + (aberta ? ' aberta' : '') + '" data-dc="' + esc(c.id) + '">' +
       '<button type="button" class="dc-cab" aria-expanded="' + aberta + '">' +
-        '<span class="dc-ic" style="background:' + alfa(c.cor, '22') + '">' + esc(c.emoji || '•') + '</span>' +
+        anel +
         '<span class="dc-meio"><span class="dc-l1"><span class="dc-nome">' + esc(nomeVis(c)) + '</span><span class="dc-val' + (L.orc > 0 && v > L.orc ? ' ruim' : '') + '">' + formatar(v) + '</span></span>' +
-        '<span class="dc-barra"><span style="width:' + larg.toFixed(1) + '%;background:' + cor + '"></span></span>' +
         '<span class="dc-l2"><span class="dc-pct">' + (L.orc > 0 ? T('{p}% de {v}', { p: Math.round(L.pct), v: semCent(L.orc) }) : rot) + '</span>' +
           (L.orc > 0 ? (v > L.orc ? '<span class="dc-disp ruim">' + T('Passou {v}', { v: semCent(v - L.orc) }) + '</span>' : '<span class="dc-disp">' + T('Disponível') + ' ' + semCent(L.orc - v) + '</span>') : '<span>' + T('Sem orçamento') + '</span>') + '</span></span>' +
         '<span class="dobra-chev" aria-hidden="true"></span>' +
