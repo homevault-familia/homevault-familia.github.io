@@ -26,7 +26,7 @@ var T = I18N.T;
 })();
 I18N.traduzirPagina(document.body);
 
-var VERSAO = '2.35.42';
+var VERSAO = '2.35.43';
 // Ao mudar a VERSAO com algo que o usuário percebe, acrescente uma entrada NO TOPO de NOVIDADES (20/11/2026).
 var NOVIDADES = [
   { v: '2.35.0', d: '23/11/2026', itens: [
@@ -1942,6 +1942,32 @@ function periodosAnteriores(p, qtd) {
   }
   return out;
 }
+// Incerteza da projeção (01/12/2026): o valor por ida é a média sem os exageros (idas acima de Q3 + 1,5×IQR
+// contam pelo teto, a partir de 4 idas) e a faixa vem de duas variações: quantas idas vão acontecer (Poisson:
+// variância = número esperado de idas) e quanto custa cada ida (variância entre as idas). Soma das variâncias
+// dos lugares → desvio padrão do que ainda vai entrar → faixa de 80% (± 1,28 desvio).
+function estatIdas(vals) {
+  var n = vals.length; if (!n) return { t: 0, m2: 0, cv: null };
+  var v = vals.slice().sort(function (a, b) { return a - b; });
+  if (n >= 4) {
+    var q = function (p) { var i = (n - 1) * p, lo = Math.floor(i), hi = Math.ceil(i); return v[lo] + (v[hi] - v[lo]) * (i - lo); };
+    var teto = q(0.75) + 1.5 * (q(0.75) - q(0.25)); v = v.map(function (x) { return Math.min(x, teto); });
+  }
+  var mu = v.reduce(function (a, b) { return a + b; }, 0) / n, m2 = v.reduce(function (a, b) { return a + b * b; }, 0) / n;
+  var sd = n >= 2 ? Math.sqrt(Math.max(0, m2 - mu * mu) * n / (n - 1)) : null;
+  return { t: mu, m2: m2, cv: sd !== null && mu > 0 ? sd / mu : null };
+}
+function faixaProj(lugares, gasto, nHist) {
+  var cvs = lugares.map(function (s) { return s.est && s.est.cv; }).filter(function (c) { return c !== null && c !== undefined; }).sort(function (a, b) { return a - b; });
+  var cvP = cvs.length ? cvs[Math.floor(cvs.length / 2)] : 0.5, vari = 0, aindaVem = 0;
+  lugares.forEach(function (s) {
+    aindaVem += s.esperV || 0; if (!(s.esperN > 0) || !s.ticket) return;
+    var cv = s.est && s.est.cv !== null && s.est.cv !== undefined ? s.est.cv : cvP;
+    vari += s.esperN * s.ticket * s.ticket * (1 + cv * cv);
+  });
+  var sd = Math.sqrt(vari), fim = gasto + aindaVem;
+  return { sd: sd, baixo: Math.max(gasto, fim - 1.2816 * sd), alto: fim + 1.2816 * sd, conf: nHist >= 6 ? 'alta' : nHist >= 3 ? 'media' : 'baixa' };
+}
 function projecaoFreq(p) {
   var todos = lancamentos().filter(function (l) { return l.cat !== PARC && l.data; }), hj = hoje();
   var N = diasEntre(p.inicio, p.fim) + 1;
@@ -1957,17 +1983,18 @@ function projecaoFreq(p) {
   var m = {}, gasto = 0;
   function pega(l) { var g = lugarDe(l); if (!m[g.chave]) m[g.chave] = { chave: g.chave, nome: g.nome, cat: l.cat, nH: 0, vH: 0, n: 0, v: 0 }; return m[g.chave]; }
   // idas = DIAS em que comprou ali (várias peças no mesmo dia = 1 ida)
-  H.forEach(function (h) { todos.forEach(function (l) { if (l.data < h.inicio || l.data > h.fim) return; var s = pega(l); s.vH += l.valor; s.dH = s.dH || {}; if (l.valor > 0 && !s.dH[l.data]) { s.dH[l.data] = 1; s.nH++; } }); });
+  H.forEach(function (h) { todos.forEach(function (l) { if (l.data < h.inicio || l.data > h.fim) return; var s = pega(l); s.vH += l.valor; s.dH = s.dH || {}; if (l.valor > 0 && !(l.data in s.dH)) s.nH++; s.dH[l.data] = (s.dH[l.data] || 0) + l.valor; }); });
   todos.forEach(function (l) { if (l.data < p.inicio || l.data > ate) return; var s = pega(l); s.v += l.valor; gasto += l.valor; s.dA = s.dA || {}; if (l.valor > 0 && !s.dA[l.data]) { s.dA[l.data] = 1; s.n++; } });
   var R = { gasto: gasto, aindaVem: 0, cat: {}, lugares: [], nHist: H.length, linear: !H.length, rest: rest, passados: passados, N: N };
   Object.keys(m).forEach(function (k) {
     var s = m[k];
     if (R.linear) { s.freq = 0; s.ticket = s.n ? s.v / s.n : 0; s.esperV = passados ? s.v * rest / passados : 0; s.esperN = s.ticket ? s.esperV / s.ticket : 0; }
-    else { s.freq = s.nH / H.length; s.ticket = s.nH ? s.vH / s.nH : 0; s.esperN = Math.min(s.freq * rest / N, Math.max(0, s.freq - s.n)); s.esperV = s.esperN * s.ticket; }
+    else { s.est = estatIdas(Object.keys(s.dH || {}).map(function (d) { return s.dH[d]; }).filter(function (x) { return x > 0; })); s.freq = s.nH / H.length; s.ticket = s.nH ? s.est.t : 0; s.esperN = Math.min(s.freq * rest / N, Math.max(0, s.freq - s.n)); s.esperV = s.esperN * s.ticket; }
     R.aindaVem += s.esperV; R.cat[s.cat] = (R.cat[s.cat] || 0) + s.esperV; R.lugares.push(s);
   });
   R.lugares.sort(function (a, b) { return b.esperV - a.esperV; });
   R.final = gasto + R.aindaVem;
+  R.faixa = faixaProj(R.lugares, gasto, H.length);
   return R;
 }
 // frequência em número inteiro ("17 vezes", "1 vez", "menos de 1 vez") e idas nos dias que faltam (16/11/2026)
@@ -2024,11 +2051,15 @@ function atualizarProjecao() {
 // o que ainda deve entrar e onde você foi mais vezes que o normal (16/11/2026)
 function renderizarFreqProjecao(PF, gasto, projFinal, lim, acabou) {
   var el = $('proj-freq'); if (!el) return;
+  if (!$('st-faixa')) { var st = document.createElement('style'); st.id = 'st-faixa'; st.textContent = '.proj-faixa{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.08);font-size:13px;line-height:1.45}.proj-faixa small{display:block;opacity:.7;font-size:11.5px;margin-top:2px}.proj-conf{display:inline-block;margin-top:7px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700}.proj-conf-baixa{background:rgba(251,191,36,.18);color:#fcd34d}.proj-conf-media{background:rgba(96,165,250,.2);color:#93c5fd}.proj-conf-alta{background:rgba(74,222,128,.18);color:#86efac}'; document.head.appendChild(st); }
   if (acabou) { el.innerHTML = ''; return; }
-  var base = PF.linear ? T('no ritmo por dia (ainda não há período anterior para medir a sua frequência)') : T('pela sua frequência nos {n} períodos anteriores', { n: PF.nHist });
+  var base = PF.linear ? T('no ritmo por dia (ainda não há período anterior para medir a sua frequência)') : PF.nHist === 1 ? T('pela sua frequência no período anterior') : T('pela sua frequência nos {n} períodos anteriores', { n: PF.nHist });
   var fecha = T('→ fecha em <b style="color:{cor}">{v}</b> ({p}% do limite).', { cor: projFinal > lim ? '#f87171' : '#4ade80', v: formatar(projFinal), p: Math.round(projFinal / lim * 100) });
   var h = '<div class="proj-freq-txt">' + (PF.rest > 0 ? T('Faltam <b>{dias}</b>.', { dias: nDias(PF.rest) }) + ' ' + (PF.aindaVem >= 1 ? T('Ainda devem entrar cerca de <b>{v}</b>, {base}', { v: formatar(PF.aindaVem), base: base }) : T('Não deve entrar mais nada, {base}', { base: base })) +
-    ' ' + fecha : T('Último dia do período.')) + '</div>';
+    ' ' + fecha : T('Último dia do período.')) + '</div>' +
+    (PF.rest > 0 && !PF.linear && PF.faixa && PF.faixa.alto - PF.faixa.baixo >= 1 ? '<div class="proj-faixa"><div>' + T('Faixa provável: <b>{a}</b> a <b>{b}</b>', { a: formatar(PF.faixa.baixo), b: formatar(PF.faixa.alto) }) + aj('proj-faixa') + '</div>' +
+      '<small>' + T('8 em cada 10 vezes o período fecha dentro dela.') + ' ' + (PF.faixa.alto > lim && PF.faixa.baixo <= lim ? T('O limite está dentro da faixa: dá para fechar dentro ou passar.') : PF.faixa.baixo > lim ? T('Até o fim mais baixo da faixa passa do limite.') : T('Mesmo o fim mais alto da faixa fica dentro do limite.')) + '</small>' +
+      '<span class="proj-conf proj-conf-' + PF.faixa.conf + '">' + (PF.faixa.conf === 'alta' ? T('Confiança alta') : PF.faixa.conf === 'media' ? T('Confiança média') : T('Confiança baixa')) + ' · ' + (PF.nHist === 1 ? T('baseado em 1 período') : T('baseado em {n} períodos', { n: PF.nHist })) + '</span></div>' : '');
   if (!PF.linear) {
     var cont = {}; PF.lugares.forEach(function (s) { var k = s.nome.toLowerCase(); cont[k] = (cont[k] || 0) + 1; });
     var nomeL = function (s) { return '<b>' + esc(s.nome) + '</b>' + (cont[s.nome.toLowerCase()] > 1 ? ' <span style="opacity:.6;font-weight:400">(' + esc(NOME(s.cat)) + ')</span>' : ''); };
@@ -2526,6 +2557,32 @@ function motorRelatorio(D) {
      Sem ciclo fechado no app, cai no ritmo por dia. */
   function normNome(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
   function chaveLugar(l) { return l.cat + '|' + (normNome(subDe(l)) || subDe(l).toLowerCase()); }
+// Incerteza da projeção (01/12/2026): o valor por ida é a média sem os exageros (idas acima de Q3 + 1,5×IQR
+  // contam pelo teto, a partir de 4 idas) e a faixa vem de duas variações: quantas idas vão acontecer (Poisson:
+  // variância = número esperado de idas) e quanto custa cada ida (variância entre as idas). Soma das variâncias
+  // dos lugares → desvio padrão do que ainda vai entrar → faixa de 80% (± 1,28 desvio).
+  function estatIdas(vals) {
+    var n = vals.length; if (!n) return { t: 0, m2: 0, cv: null };
+    var v = vals.slice().sort(function (a, b) { return a - b; });
+    if (n >= 4) {
+      var q = function (p) { var i = (n - 1) * p, lo = Math.floor(i), hi = Math.ceil(i); return v[lo] + (v[hi] - v[lo]) * (i - lo); };
+      var teto = q(0.75) + 1.5 * (q(0.75) - q(0.25)); v = v.map(function (x) { return Math.min(x, teto); });
+    }
+    var mu = v.reduce(function (a, b) { return a + b; }, 0) / n, m2 = v.reduce(function (a, b) { return a + b * b; }, 0) / n;
+    var sd = n >= 2 ? Math.sqrt(Math.max(0, m2 - mu * mu) * n / (n - 1)) : null;
+    return { t: mu, m2: m2, cv: sd !== null && mu > 0 ? sd / mu : null };
+  }
+  function faixaProj(lugares, gasto, nHist) {
+    var cvs = lugares.map(function (s) { return s.est && s.est.cv; }).filter(function (c) { return c !== null && c !== undefined; }).sort(function (a, b) { return a - b; });
+    var cvP = cvs.length ? cvs[Math.floor(cvs.length / 2)] : 0.5, vari = 0, aindaVem = 0;
+    lugares.forEach(function (s) {
+      aindaVem += s.esperV || 0; if (!(s.esperN > 0) || !s.ticket) return;
+      var cv = s.est && s.est.cv !== null && s.est.cv !== undefined ? s.est.cv : cvP;
+      vari += s.esperN * s.ticket * s.ticket * (1 + cv * cv);
+    });
+    var sd = Math.sqrt(vari), fim = gasto + aindaVem;
+    return { sd: sd, baixo: Math.max(gasto, fim - 1.2816 * sd), alto: fim + 1.2816 * sd, conf: nHist >= 6 ? 'alta' : nHist >= 3 ? 'media' : 'baixa' };
+  }
   function historico() {
     var p = d.periodo, h = hojeIso(), k = idxAtual(p, h), L = d.lancamentos;
     var prim = L.reduce(function (m, l) { return l.data && l.data < m ? l.data : m; }, h), H = [];
@@ -2541,15 +2598,17 @@ function motorRelatorio(D) {
     var rest = Math.max(0, at.dias - at.decorridos), H = historico();
     var R = { cat: {}, tot: 0, lugares: [], porChave: {}, nHist: H.length, rest: rest, linear: !H.length, ciclo: at }, m = {};
     function pega(l) { var k = chaveLugar(l); if (!m[k]) m[k] = { chave: k, nome: subDe(l), cat: l.cat, nH: 0, vH: 0, n: 0, v: 0 }; return m[k]; }
-    H.forEach(function (c) { L.forEach(function (l) { if (l.data < c.inicio || l.data > c.fim) return; var s = pega(l); s.vH += val(l); s.dH = s.dH || {}; if (val(l) > 0 && !s.dH[l.data]) { s.dH[l.data] = 1; s.nH++; } }); });
+    H.forEach(function (c) { L.forEach(function (l) { if (l.data < c.inicio || l.data > c.fim) return; var s = pega(l); s.vH += val(l); s.dH = s.dH || {}; if (val(l) > 0 && !(l.data in s.dH)) s.nH++; s.dH[l.data] = (s.dH[l.data] || 0) + val(l); }); });
     L.forEach(function (l) { if (l.data < at.inicio || l.data > h) return; var s = pega(l); s.v += val(l); s.dA = s.dA || {}; if (val(l) > 0 && !s.dA[l.data]) { s.dA[l.data] = 1; s.n++; } });
     Object.keys(m).forEach(function (k) {
       var s = m[k];
       if (R.linear) { s.freq = 0; s.ticket = s.n ? s.v / s.n : 0; s.esperV = at.decorridos ? s.v * rest / at.decorridos : 0; s.esperN = s.ticket ? s.esperV / s.ticket : 0; }
-      else { s.freq = s.nH / H.length; s.ticket = s.nH ? s.vH / s.nH : 0; s.esperN = Math.min(s.freq * rest / at.dias, Math.max(0, s.freq - s.n)); s.esperV = s.esperN * s.ticket; }
+      else { s.est = estatIdas(Object.keys(s.dH || {}).map(function (x) { return s.dH[x]; }).filter(function (x) { return x > 0; })); s.freq = s.nH / H.length; s.ticket = s.nH ? s.est.t : 0; s.esperN = Math.min(s.freq * rest / at.dias, Math.max(0, s.freq - s.n)); s.esperV = s.esperN * s.ticket; }
       R.cat[s.cat] = (R.cat[s.cat] || 0) + s.esperV; R.tot += s.esperV; R.porChave[k] = s; R.lugares.push(s);
     });
     R.lugares.sort(function (a, b) { return b.esperV - a.esperV; });
+    var gastoAt = 0; L.forEach(function (l) { if (l.data >= at.inicio && l.data <= h) gastoAt += val(l); });
+    R.faixa = R.linear ? null : faixaProj(R.lugares, gastoAt, H.length);
     return R;
   }
   function nVezesM(n) { return n === 1 ? T('1 vez') : T('{n} vezes', { n: n }); }
@@ -2736,10 +2795,12 @@ function motorRelatorio(D) {
     var cats = COMUNS.concat(Object.keys(C.reduce(function (m, c) { Object.keys(c.cat).forEach(function (k) { if (COMUNS.indexOf(k) < 0 && c.cat[k]) m[k] = 1; }); return m; }, {})));
 
     var html = '<div class="kpis">' +
-      kpi(usaAtual ? T('Gasto projetado no ciclo') : T('Gasto médio por ciclo'), m0(mediaComum), lim > 0 ? '<span class="' + (mediaComum > lim ? 'bad' : 'good') + '">' + pct(mediaComum / lim) + T(' do limite de ') + m0(lim) + '</span>' : T('sem limite definido no app')) +
+      kpi(usaAtual ? T('Gasto projetado no ciclo') : T('Gasto médio por ciclo'), m0(mediaComum), (lim > 0 ? '<span class="' + (mediaComum > lim ? 'bad' : 'good') + '">' + pct(mediaComum / lim) + T(' do limite de ') + m0(lim) + '</span>' : T('sem limite definido no app')) +
+        (usaAtual && atual.R && atual.R.faixa && atual.R.rest > 0 ? '<br>' + T('faixa provável ') + m0(atual.R.faixa.baixo) + ' – ' + m0(atual.R.faixa.alto) + ' · ' + (atual.R.faixa.conf === 'alta' ? T('confiança alta') : atual.R.faixa.conf === 'media' ? T('confiança média') : T('confiança baixa')) : '')) +
       (usaAtual ? kpi(T('Ciclos acima do limite'), '—', dicaSemFech) :
         kpi(T('Ciclos acima do limite'), lim > 0 ? acima + T(' de ') + nC : '—', lim > 0 ? RP + (F.some(function (c) { return c.parcial; }) ? T(' (cortados, proporcional)') : '') : T('defina o limite no app'))) +
-      kpi(T('Ciclo atual até hoje'), m0(atual.comum), T('dia ') + atual.decorridos + T(' de ') + atual.dias + T(' · projeção <b class="') + (lim > 0 && atual.proj > lim ? 'bad' : '') + '">' + m0(atual.proj) + '</b>') +
+      kpi(T('Ciclo atual até hoje'), m0(atual.comum), T('dia ') + atual.decorridos + T(' de ') + atual.dias + T(' · projeção <b class="') + (lim > 0 && atual.proj > lim ? 'bad' : '') + '">' + m0(atual.proj) + '</b>' +
+        (!usaAtual && atual.R && atual.R.faixa && atual.R.rest > 0 ? '<br>' + T('faixa provável ') + m0(atual.R.faixa.baixo) + ' – ' + m0(atual.R.faixa.alto) + ' · ' + (atual.R.faixa.conf === 'alta' ? T('confiança alta') : atual.R.faixa.conf === 'media' ? T('confiança média') : T('confiança baixa')) : '')) +
       (function () {
         var rest = atual.dias - atual.decorridos, livre = lim - atual.comum;
         if (!(lim > 0)) return kpi(T('Pode gastar por dia'), '—', T('defina o limite no app'));
@@ -3694,7 +3755,8 @@ var AJUDA = {
   'proj-saldo': [T('Saldo real agora'), T('Quanto ainda sobra do limite <b>hoje</b>: limite − o que já foi gasto no período.<br><br>Negativo (vermelho) = já passou do limite.')],
   'proj-final': [T('Saldo no fim do período'), T('Quanto deve sobrar (ou faltar) <b>no último dia</b> do período, se você mantiver o seu costume de compras.<br><br>Conta: limite − (o que já gastou + o que ainda deve entrar). "O que ainda deve entrar" vem da sua frequência: veja o ? de "O que ainda deve entrar".')],
   'proj-grafico': [T('Gasto acumulado × orçamento'), T('Mostra o gasto <b>somando dia a dia</b> desde o início do período.<br><br><b>Orçamento previsto</b> (tracejado claro): o limite dividido igualmente pelos dias. É onde você "deveria" estar em cada dia.<br><b>Gasto real</b> (linha cheia): o que você gastou de verdade até hoje.<br><b>Projeção</b> (tracejado colorido): de hoje até onde o período deve fechar, pelo seu costume.<br><b>Limite livre</b> (amarelo): o limite total do período.<br><br>Linha cheia acima da tracejada clara = gastando mais rápido que o previsto.')],
-  'proj-vem': [T('O que ainda deve entrar'), T('Uma estimativa do que você ainda vai gastar até o fim do período, <b>lugar por lugar</b>.<br><br>Para cada lugar (mercado, posto…), o app olha os últimos períodos (até 6): quantas vezes você costuma ir e quanto gasta por ida.<br><br>Nos dias que faltam, conta só as idas que ainda cabem no seu costume. Se você já foi as vezes de sempre, não conta mais. Quando falta menos de uma ida, entra só a chance (ex.: 50% de chance × CA$ 80 = CA$ 40).')],
+  'proj-faixa': [T('Faixa provável'), T('A projeção é um palpite: você pode ir mais ou menos vezes do que de costume, e cada ida custa um pouco diferente. A faixa mostra onde o período deve fechar <b>8 em cada 10 vezes</b>.<br><br>Ela junta duas variações: quantas idas ainda vão acontecer e quanto custa cada ida (o app mede o quanto os valores das suas idas variam em cada lugar).<br><br><b>Confiança</b>: baixa com 1 ou 2 períodos de histórico, média de 3 a 5 e alta com 6. Quanto mais meses no app, mais estreita e confiável fica a faixa.')],
+  'proj-vem': [T('O que ainda deve entrar'), T('Uma estimativa do que você ainda vai gastar até o fim do período, <b>lugar por lugar</b>.<br><br>Para cada lugar (mercado, posto…), o app olha os últimos períodos (até 6): quantas vezes você costuma ir e quanto gasta por ida. O valor por ida é a sua média sem os exageros: uma compra muito acima do normal conta como o teto normal daquele lugar, para não inflar a projeção.<br><br>Nos dias que faltam, conta só as idas que ainda cabem no seu costume. Se você já foi as vezes de sempre, não conta mais. Quando falta menos de uma ida, entra só a chance (ex.: 50% de chance × CA$ 80 = CA$ 40).')],
   'proj-mais': [T('Foi mais vezes que de costume'), T('Lugares onde você foi <b>pelo menos uma vez a mais</b> do que costuma ir num período inteiro.<br><br>O valor em vermelho é quanto essas idas a mais custaram, comparado com o seu costume.')],
   'proj-novos': [T('Gastos que não aparecem antes'), T('Compras em lugares onde você <b>não comprou</b> nos períodos anteriores.<br><br>Elas contam no total, mas o app <b>não repete</b> esses gastos na projeção, porque não há costume para medir.')],
   'termometro': [T('Termômetro da Dívida'), T('Soma de <b>tudo o que ainda falta pagar</b> nos parcelamentos ativos.<br><br>Cada linha mostra quanto ainda vai faltar no começo de cada mês, até zerar. O ✓ marca o mês em que um parcelamento termina.')],
