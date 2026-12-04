@@ -26,7 +26,7 @@ var T = I18N.T;
 })();
 I18N.traduzirPagina(document.body);
 
-var VERSAO = '2.35.64';
+var VERSAO = '2.35.65';
 // Ao mudar a VERSAO com algo que o usuário percebe, acrescente uma entrada NO TOPO de NOVIDADES (20/11/2026).
 var NOVIDADES = [
   { v: '2.35.0', d: '23/11/2026', itens: [
@@ -2443,7 +2443,7 @@ function painelRel3(per, TT, X) {
     }).join('') : '<div class="vazio" style="padding:20px 0">' + T('Sem gastos') + '</div>') + '</div>';
   // top 5
   var top = TT.lista.filter(function (l) { return l.cat !== PARC && l.valor > 0; }).sort(function (a, b) { return b.valor - a.valor; }).slice(0, 5);
-  var t5 = '<div class="r3-c">' + cab('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>', T('Top 5 gastos'), 'historico') + '<div class="r3-top5">' +
+  var t5 = '<div class="r3-c">' + cab('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>', T('Top 5 gastos'), '') + '<div class="r3-top5">' +
     (top.length ? top.map(function (l, i) { var c = catPorId(l.cat) || { cor: '#94a3b8', nome: '', emoji: '' }; return '<div><span class="n">' + (i + 1) + '</span><span class="ic" style="color:' + c.cor + '">' + icoCat(nomeVis(c), c.emoji, '') + '</span><span class="t">' + esc(descLanc(l)) + '</span><b>' + semCent(Math.round(l.valor)) + '</b></div>'; }).join('') : '<div class="vazio" style="padding:20px 0">' + T('Sem gastos') + '</div>') + '</div></div>';
   // semana a semana
   var sems = [], dd = X.heatDays;
