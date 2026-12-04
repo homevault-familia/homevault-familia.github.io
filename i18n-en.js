@@ -1508,5 +1508,6 @@ MCI18N.add('en', {
  "Oportunidades de economia": "Savings opportunities",
  "Compartilhar a retrospectiva": "Share your year in review",
  "“Abaixo do limite” compara o gasto de cada período fechado com o limite atual. O app não registra salário nem entradas.": "“Under the limit” compares each closed period with the current limit. The app doesn’t track income.",
- "Retrospectiva {a}": "Year in review {a}"
+ "Retrospectiva {a}": "Year in review {a}",
+ "Mais categorias": "More categories"
 });

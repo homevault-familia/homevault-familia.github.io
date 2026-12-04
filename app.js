@@ -26,7 +26,7 @@ var T = I18N.T;
 })();
 I18N.traduzirPagina(document.body);
 
-var VERSAO = '2.35.63';
+var VERSAO = '2.35.64';
 // Ao mudar a VERSAO com algo que o usuário percebe, acrescente uma entrada NO TOPO de NOVIDADES (20/11/2026).
 var NOVIDADES = [
   { v: '2.35.0', d: '23/11/2026', itens: [
@@ -1856,7 +1856,11 @@ function topoHist3() {
       '#h3 .h3-bt .pt{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:#fbbf24}' +
       '#h3 .h3-busca{display:flex;align-items:center;gap:8px;background:#fff;border-radius:14px;padding:0 12px;margin:0 0 10px;box-shadow:0 2px 8px rgba(0,0,0,.1)}#h3 .h3-busca input{flex:1;border:0;outline:0;background:none;font:inherit;font-size:16px;padding:11px 0;min-width:0}#h3 .h3-busca button{border:0;background:none;color:#64748b;font-size:20px;cursor:pointer}' +
       '#h3 .h3-chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;margin:0 -14px;padding-left:14px;padding-right:14px;scrollbar-width:none}#h3 .h3-chips::-webkit-scrollbar{display:none}' +
-      '#h3 .h3-chip{flex:none;display:flex;align-items:center;gap:7px;border:1.5px solid #fff;background:#fff;color:#1f2d26;border-radius:999px;padding:8px 15px;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.08)}#h3 .h3-chip svg{width:19px;height:19px}' +
+      '#h3 .h3-chip{flex:none;display:flex;align-items:center;gap:5px;border:1.5px solid #fff;background:#fff;color:#1f2d26;border-radius:999px;padding:6px 11px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.08)}#h3 .h3-chip svg{width:15px;height:15px}' +
+      '#h3 .h3-chw{position:relative;margin:0 -14px}#h3 .h3-chw .h3-chips{margin:0!important}' +
+      '#h3 .h3-chw::before,#h3 .h3-chw::after{content:"";position:absolute;top:0;bottom:12px;width:34px;pointer-events:none;z-index:1;transition:opacity .2s}#h3 .h3-chw::before{left:0;background:linear-gradient(90deg,#2a7653,rgba(42,118,83,0));opacity:0}#h3 .h3-chw.ini::before{opacity:1}' +
+      '#h3 .h3-chw::after{right:0;width:60px;background:linear-gradient(270deg,#2a7653 40%,rgba(42,118,83,0))}#h3 .h3-chw.fim::after{opacity:0}' +
+      '#h3 .h3-mais{position:absolute;right:8px;top:calc(50% - 6px);transform:translateY(-50%);z-index:2;width:28px;height:28px;border-radius:50%;border:0;background:#fff;color:#1f5c43;font-size:20px;font-weight:800;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.18);cursor:pointer;transition:opacity .2s}#h3 .h3-chw.fim .h3-mais{opacity:0;pointer-events:none}' +
       '#h3 .h3-chip.on{background:#1f5c43;color:#fff;border-color:#9fd4b8}' +
       '#h3 .h3-res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:#fff;border-radius:18px;padding:8px;box-shadow:0 4px 14px rgba(16,60,40,.12)}' +
       '#h3 .h3-r{display:flex;align-items:center;gap:7px;border-radius:13px;padding:9px 7px;min-width:0}#h3 .h3-r i{width:30px;height:30px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-style:normal}#h3 .h3-r i svg{width:17px;height:17px}' +
@@ -1896,12 +1900,20 @@ function topoHist3() {
       '<button type="button" class="h3-bt' + (S.histFiltroOn ? ' on' : '') + '" data-h3="filtro" aria-label="' + T('Período') + '">' + SV('<path d="M4 5h16l-6 7.5V19l-4-2v-4.5z"/>') + (perMudou ? '<span class="pt"></span>' : '') + '</button>' +
       '<button type="button" class="h3-bt" data-h3="share" aria-label="' + T('Compartilhar') + '">' + SV('<path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>') + '</button></div></div>' +
     (S.histBuscaOn ? '<div class="h3-busca">' + SV('<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>').replace('<svg ', '<svg width="18" height="18" ') + '<input id="h3-q" type="search" placeholder="' + T('Loja, categoria ou valor') + '" value="' + esc(S.histBusca || '') + '" autocomplete="off">' + (S.histBusca ? '<button type="button" data-h3="limpa" aria-label="' + T('Limpar') + '">×</button>' : '') + '</div>' : '') +
-    '<div class="h3-chips">' + chips + '</div><div class="h3-res" id="h3-res"></div>';
+    // 03/12/2026: fichas menores, com esmaecido e seta indicando que há mais para o lado
+    '<div class="h3-chw"><div class="h3-chips" id="h3-chips">' + chips + '</div><button type="button" class="h3-mais" aria-label="' + T('Mais categorias') + '">›</button></div><div class="h3-res" id="h3-res"></div>';
   tela.classList.toggle('h3-filtro', !!S.histFiltroOn);
   var qi = $('h3-q');
   if (qi) {
     qi.oninput = function () { S.histBusca = qi.value; clearTimeout(S._h3t); S._h3t = setTimeout(function () { var pos = qi.value.length; renderizarHistorico(); var n = $('h3-q'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} } }, 250); };
     if (foco) { qi.focus(); try { qi.setSelectionRange(qi.value.length, qi.value.length); } catch (x) {} }
+  }
+  var cw = box.querySelector('.h3-chw'), cl = $('h3-chips');
+  if (cw && cl) {
+    var marca = function () { var fim = cl.scrollLeft + cl.clientWidth >= cl.scrollWidth - 4; cw.classList.toggle('fim', fim); cw.classList.toggle('ini', cl.scrollLeft > 4); };
+    cl.addEventListener('scroll', marca, { passive: true });
+    cw.querySelector('.h3-mais').onclick = function () { cl.scrollBy({ left: cl.clientWidth * 0.7, behavior: 'smooth' }); };
+    setTimeout(marca, 0);
   }
   var ch = box.querySelector('.h3-chip.on'); if (ch && ch.scrollIntoView && S.histCat) try { ch.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (x) {}
 }

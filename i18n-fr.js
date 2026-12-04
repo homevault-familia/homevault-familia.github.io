@@ -1508,5 +1508,6 @@ MCI18N.add('fr', {
  "Oportunidades de economia": "Occasions d’économiser",
  "Compartilhar a retrospectiva": "Partager la rétrospective",
  "“Abaixo do limite” compara o gasto de cada período fechado com o limite atual. O app não registra salário nem entradas.": "« Sous la limite » compare chaque période terminée à la limite actuelle. L’app n’enregistre pas les revenus.",
- "Retrospectiva {a}": "Rétrospective {a}"
+ "Retrospectiva {a}": "Rétrospective {a}",
+ "Mais categorias": "Plus de catégories"
 });
