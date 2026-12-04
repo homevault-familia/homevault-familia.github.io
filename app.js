@@ -26,7 +26,7 @@ var T = I18N.T;
 })();
 I18N.traduzirPagina(document.body);
 
-var VERSAO = '2.35.66';
+var VERSAO = '2.35.67';
 // Ao mudar a VERSAO com algo que o usuário percebe, acrescente uma entrada NO TOPO de NOVIDADES (20/11/2026).
 var NOVIDADES = [
   { v: '2.35.0', d: '23/11/2026', itens: [
@@ -2814,6 +2814,8 @@ function atualizarProjecao() {
 // o que ainda deve entrar e onde você foi mais vezes que o normal (16/11/2026)
 function renderizarFreqProjecao(PF, gasto, projFinal, lim, acabou) {
   var el = $('proj-freq'); if (!el) return;
+  var pv0 = $('pf-vem'); if (pv0) S.pfVemAberto = pv0.open;
+  if (!$('st-pfv')) { var sv = document.createElement('style'); sv.id = 'st-pfv'; sv.textContent = '.pf-vem{margin-top:14px;border-top:1px solid rgba(255,255,255,.12);padding-top:10px}.pf-vem summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer;padding:6px 0;font-size:12px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;opacity:.9}.pf-vem summary::-webkit-details-marker{display:none}.pf-vem summary span{flex:1;min-width:0}.pf-vem summary b{font-size:15px;letter-spacing:0;text-transform:none;white-space:nowrap}.pf-vem summary i{width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .2s;margin:0 4px 4px 0}.pf-vem[open] summary i{transform:rotate(225deg);margin-bottom:-2px}.pf-vem-aj{text-align:right;margin:-2px 0 4px}'; document.head.appendChild(sv); }
   if (!$('st-faixa')) { var st = document.createElement('style'); st.id = 'st-faixa'; st.textContent = '.proj-faixa{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.08);font-size:13px;line-height:1.45}.proj-faixa small{display:block;opacity:.7;font-size:11.5px;margin-top:2px}.proj-conf{display:inline-block;margin-top:7px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700}.proj-conf-baixa{background:rgba(251,191,36,.18);color:#fcd34d}.proj-conf-media{background:rgba(96,165,250,.2);color:#9ed5b8}.proj-conf-alta{background:rgba(74,222,128,.18);color:#86efac}'; document.head.appendChild(st); }
   if (acabou) { el.innerHTML = ''; return; }
   var base = PF.linear ? T('no ritmo por dia (ainda não há período anterior para medir a sua frequência)') : PF.nHist === 1 ? T('pela sua frequência no período anterior') : T('pela sua frequência nos {n} períodos anteriores', { n: PF.nHist });
@@ -2829,9 +2831,12 @@ function renderizarFreqProjecao(PF, gasto, projFinal, lim, acabou) {
     var vem = PF.lugares.filter(function (s) { return s.esperV >= 5; }).slice(0, 5);
     if (PF.rest > 0 && vem.length) {
       var ex = vem.filter(function (s) { return s.esperN < 0.95; })[0];
-      h += T('<div class="proj-freq-tit">O que ainda deve entrar (pelo seu costume)') + aj('proj-vem') + '</div>' + vem.map(function (s) {
+      // 03/12/2026: fechado; abre com um toque (mostra só o título e o total)
+      var somaVem = vem.reduce(function (a, s) { return a + (s.esperV || 0); }, 0);
+      h += '<details class="pf-vem" id="pf-vem"' + (S.pfVemAberto ? ' open' : '') + '><summary><span>' + T('O que ainda deve entrar (pelo seu costume)') + '</span><b>' + formatar(somaVem) + '</b><i aria-hidden="true"></i></summary>' +
+        '<div class="pf-vem-aj">' + aj('proj-vem') + '</div>' + vem.map(function (s) {
         return '<div class="proj-freq-row"><span>' + nomeL(s) + '<small>' + T('costuma ir {vezes} por período, {v} cada', { vezes: vezesF(s.freq), v: formatar(s.ticket) }) + ' · ' + T('neste período: {x}', { x: s.n ? nVezes(s.n) : T('nenhuma') }) + ' · ' + T('nos {dias} que faltam: {x}', { dias: nDias(PF.rest), x: idasFaltamF(s.esperN) }) + '</small></span><span>' + formatar(s.esperV) + '</span></div>'; }).join('') +
-        '<div style="font-size:10.5px;opacity:.55;margin-top:6px;line-height:1.4">' + T('Conta só as idas que ainda cabem no seu costume.') + ' ' + (ex ? T('Quando é menos de uma ida, entra só a parte da chance: {nome} tem {p}% de chance × {t} ≈ {v}.', { nome: esc(ex.nome), p: Math.round(ex.esperN * 100), t: formatar(ex.ticket), v: formatar(ex.esperV) }) + ' ' : '') + T('Se você não for, fecha abaixo disso.') + '</div>';
+        '<div style="font-size:10.5px;opacity:.55;margin-top:6px;line-height:1.4">' + T('Conta só as idas que ainda cabem no seu costume.') + ' ' + (ex ? T('Quando é menos de uma ida, entra só a parte da chance: {nome} tem {p}% de chance × {t} ≈ {v}.', { nome: esc(ex.nome), p: Math.round(ex.esperN * 100), t: formatar(ex.ticket), v: formatar(ex.esperV) }) + ' ' : '') + T('Se você não for, fecha abaixo disso.') + '</div>' + '</details>';
     }
     var mais = PF.lugares.filter(function (s) { return s.n >= 2 && s.n >= s.freq + 1; }).map(function (s) { s.extraV = s.v - s.freq * s.ticket; return s; })
       .filter(function (s) { return s.extraV >= 10; }).sort(function (a, b) { return b.extraV - a.extraV; }).slice(0, 5);
