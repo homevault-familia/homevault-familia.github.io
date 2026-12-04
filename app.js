@@ -26,7 +26,7 @@ var T = I18N.T;
 })();
 I18N.traduzirPagina(document.body);
 
-var VERSAO = '2.35.62';
+var VERSAO = '2.35.63';
 // Ao mudar a VERSAO com algo que o usuário percebe, acrescente uma entrada NO TOPO de NOVIDADES (20/11/2026).
 var NOVIDADES = [
   { v: '2.35.0', d: '23/11/2026', itens: [
@@ -1920,6 +1920,8 @@ function cartoesFiltroHist(per, grade) {
   var op = [{ id: '', nome: T('Todos'), cor: '#1f2937', tipo: 'todos' }]
     .concat(opcoesCartao().map(function (c) { return { id: c.id, nome: c.nome, banco: c.banco, cor: c.cor || '#334155', tipo: c.din ? 'din' : 'ct' }; }))
     .concat(tot._sem ? [{ id: '_sem', nome: T('Sem cartão'), cor: '', tipo: 'sem' }] : []);
+  // 03/12/2026: na fila de cima da lista, só os cartões com valor no período (o escolhido e "Todos" sempre aparecem)
+  if (!grade) op = op.filter(function (o) { return o.tipo === 'todos' || o.id === (S.histCartao || '') || Math.abs(tot[o.id] || 0) >= 0.005; });
   return (grade ? '<div class="cc-dica">' + T('Toque num cartão para ver os lançamentos') + '</div>' : '') + '<div class="' + (grade ? 'cc-grade' : 'cc-fila') + '">' + op.map(function (o) {
     var on = !grade && (S.histCartao || '') === o.id, claro = o.cor && corClara(o.cor);
     var topo = o.tipo === 'ct' ? '<span class="cc-banco">' + esc(o.banco || '') + '</span><svg class="cc-nfc" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7.5a6 6 0 0 1 0 9M12 5a10 10 0 0 1 0 14M5 10a2.5 2.5 0 0 1 0 4"/></svg>' :
