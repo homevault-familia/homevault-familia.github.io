@@ -26,7 +26,7 @@ var T = I18N.T;
 })();
 I18N.traduzirPagina(document.body);
 
-var VERSAO = '2.35.67';
+var VERSAO = '2.35.68';
 // Ao mudar a VERSAO com algo que o usuário percebe, acrescente uma entrada NO TOPO de NOVIDADES (20/11/2026).
 var NOVIDADES = [
   { v: '2.35.0', d: '23/11/2026', itens: [
@@ -2815,6 +2815,7 @@ function atualizarProjecao() {
 function renderizarFreqProjecao(PF, gasto, projFinal, lim, acabou) {
   var el = $('proj-freq'); if (!el) return;
   var pv0 = $('pf-vem'); if (pv0) S.pfVemAberto = pv0.open;
+  var pm0 = $('pf-mais'); if (pm0) S.pfMaisAberto = pm0.open;
   if (!$('st-pfv')) { var sv = document.createElement('style'); sv.id = 'st-pfv'; sv.textContent = '.pf-vem{margin-top:14px;border-top:1px solid rgba(255,255,255,.12);padding-top:10px}.pf-vem summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer;padding:6px 0;font-size:12px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;opacity:.9}.pf-vem summary::-webkit-details-marker{display:none}.pf-vem summary span{flex:1;min-width:0}.pf-vem summary b{font-size:15px;letter-spacing:0;text-transform:none;white-space:nowrap}.pf-vem summary i{width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .2s;margin:0 4px 4px 0}.pf-vem[open] summary i{transform:rotate(225deg);margin-bottom:-2px}.pf-vem-aj{text-align:right;margin:-2px 0 4px}'; document.head.appendChild(sv); }
   if (!$('st-faixa')) { var st = document.createElement('style'); st.id = 'st-faixa'; st.textContent = '.proj-faixa{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.08);font-size:13px;line-height:1.45}.proj-faixa small{display:block;opacity:.7;font-size:11.5px;margin-top:2px}.proj-conf{display:inline-block;margin-top:7px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700}.proj-conf-baixa{background:rgba(251,191,36,.18);color:#fcd34d}.proj-conf-media{background:rgba(96,165,250,.2);color:#9ed5b8}.proj-conf-alta{background:rgba(74,222,128,.18);color:#86efac}'; document.head.appendChild(st); }
   if (acabou) { el.innerHTML = ''; return; }
@@ -2840,8 +2841,10 @@ function renderizarFreqProjecao(PF, gasto, projFinal, lim, acabou) {
     }
     var mais = PF.lugares.filter(function (s) { return s.n >= 2 && s.n >= s.freq + 1; }).map(function (s) { s.extraV = s.v - s.freq * s.ticket; return s; })
       .filter(function (s) { return s.extraV >= 10; }).sort(function (a, b) { return b.extraV - a.extraV; }).slice(0, 5);
-    if (mais.length) h += T('<div class="proj-freq-tit">Neste período você foi mais vezes que de costume') + aj('proj-mais') + '</div>' + mais.map(function (s) {
-      return '<div class="proj-freq-row"><span>' + nomeL(s) + '<small>' + T('{vezes}, {v} · você costuma ir {f} por período', { vezes: nVezes(s.n), v: formatar(s.v), f: vezesF(s.freq) }) + '</small></span><span style="color:#f87171">+ ' + formatar(s.extraV) + '</span></div>'; }).join('');
+    // 03/12/2026: também fechado; abre com um toque
+    var somaMais = mais.reduce(function (a, s) { return a + s.extraV; }, 0);
+    if (mais.length) h += '<details class="pf-vem" id="pf-mais"' + (S.pfMaisAberto ? ' open' : '') + '><summary><span>' + T('Neste período você foi mais vezes que de costume') + '</span><b style="color:#f87171">+ ' + formatar(somaMais) + '</b><i aria-hidden="true"></i></summary><div class="pf-vem-aj">' + aj('proj-mais') + '</div>' + mais.map(function (s) {
+      return '<div class="proj-freq-row"><span>' + nomeL(s) + '<small>' + T('{vezes}, {v} · você costuma ir {f} por período', { vezes: nVezes(s.n), v: formatar(s.v), f: vezesF(s.freq) }) + '</small></span><span style="color:#f87171">+ ' + formatar(s.extraV) + '</span></div>'; }).join('') + '</details>';
     var novos = PF.lugares.filter(function (s) { return !s.nH && s.v >= 50; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 4);
     if (novos.length) h += T('<div class="proj-freq-tit">Gastos que não aparecem antes (não projetados de novo)') + aj('proj-novos') + '</div>' + novos.map(function (s) {
       return '<div class="proj-freq-row"><span>' + nomeL(s) + '</span><span>' + formatar(s.v) + '</span></div>'; }).join('');
