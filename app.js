@@ -26,7 +26,7 @@ var T = I18N.T;
 })();
 I18N.traduzirPagina(document.body);
 
-var VERSAO = '2.35.61';
+var VERSAO = '2.35.62';
 // Ao mudar a VERSAO com algo que o usuário percebe, acrescente uma entrada NO TOPO de NOVIDADES (20/11/2026).
 var NOVIDADES = [
   { v: '2.35.0', d: '23/11/2026', itens: [
@@ -865,7 +865,7 @@ function estiloInicio2() {
 }
 function renderInicio2(TT, p) {
   estiloInicio2();
-  setTimeout(cartaoWrapInicio, 0);
+  // 03/12/2026: o cartão da retrospectiva no Início saiu a pedido; ela fica só nos Relatórios
   var tela = $('tela-inicio'), box = $('ini2');
   if (!box) {
     box = document.createElement('div'); box.id = 'ini2';
