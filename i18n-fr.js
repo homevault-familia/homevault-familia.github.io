@@ -1509,5 +1509,7 @@ MCI18N.add('fr', {
  "Compartilhar a retrospectiva": "Partager la rétrospective",
  "“Abaixo do limite” compara o gasto de cada período fechado com o limite atual. O app não registra salário nem entradas.": "« Sous la limite » compare chaque période terminée à la limite actuelle. L’app n’enregistre pas les revenus.",
  "Retrospectiva {a}": "Rétrospective {a}",
- "Mais categorias": "Plus de catégories"
+ "Mais categorias": "Plus de catégories",
+ "Carregando… tentando de novo": "Chargement… nouvel essai",
+ "Não foi possível carregar o app. Confira a internet e tente de novo.": "Impossible de charger l’app. Vérifiez la connexion et réessayez."
 });

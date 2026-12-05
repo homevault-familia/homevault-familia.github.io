@@ -1509,5 +1509,7 @@ MCI18N.add('en', {
  "Compartilhar a retrospectiva": "Share your year in review",
  "“Abaixo do limite” compara o gasto de cada período fechado com o limite atual. O app não registra salário nem entradas.": "“Under the limit” compares each closed period with the current limit. The app doesn’t track income.",
  "Retrospectiva {a}": "Year in review {a}",
- "Mais categorias": "More categories"
+ "Mais categorias": "More categories",
+ "Carregando… tentando de novo": "Loading… trying again",
+ "Não foi possível carregar o app. Confira a internet e tente de novo.": "Couldn’t load the app. Check your connection and try again."
 });

@@ -26,7 +26,7 @@ var T = I18N.T;
 })();
 I18N.traduzirPagina(document.body);
 
-var VERSAO = '2.35.68';
+var VERSAO = '2.35.69';
 // Ao mudar a VERSAO com algo que o usuário percebe, acrescente uma entrada NO TOPO de NOVIDADES (20/11/2026).
 var NOVIDADES = [
   { v: '2.35.0', d: '23/11/2026', itens: [
@@ -5014,7 +5014,26 @@ function iniciar() {
   capturarPagamentoDoLink();
   window.addEventListener('hashchange', function () { if (capturarPagamentoDoLink()) aplicarPagamento(); });
   ligarEventos();
-  if (!cfg || !cfg.apiKey || /COLE_AQUI/.test(cfg.apiKey) || typeof firebase === 'undefined') { mostrarEntrada('card-semconfig'); return; }
+  if (!cfg || !cfg.apiKey || /COLE_AQUI/.test(cfg.apiKey) || typeof firebase === 'undefined') {
+    // 05/12/2026: quase sempre é a internet que falhou ao baixar o Firebase (gstatic) ou o config.js, e não configuração.
+    // Tenta de novo sozinho duas vezes; depois mostra um aviso claro com botão para tentar de novo.
+    var falta = !cfg || !cfg.apiKey ? 'config' : typeof firebase === 'undefined' ? 'firebase' : 'chave';
+    var n = 0; try { n = +sessionStorage.getItem('mc_tent') || 0; } catch (x) {}
+    mostrarEntrada('card-semconfig');
+    var sub = document.querySelector('#card-semconfig .login-sub');
+    if (falta !== 'chave' && n < 2) {
+      try { sessionStorage.setItem('mc_tent', String(n + 1)); } catch (x) {}
+      if (sub) sub.textContent = T('Carregando… tentando de novo');
+      setTimeout(function () { location.reload(); }, 1500 + n * 1500);
+      return;
+    }
+    if (sub && falta !== 'chave') {
+      sub.innerHTML = esc(T('Não foi possível carregar o app. Confira a internet e tente de novo.')) + '<br><button type="button" id="btn-tentar" style="margin-top:14px;padding:12px 22px;border:0;border-radius:999px;background:#1f5c43;color:#fff;font:inherit;font-weight:800;cursor:pointer">' + esc(T('Tentar de novo')) + '</button>';
+      var bt = document.getElementById('btn-tentar'); if (bt) bt.onclick = function () { try { sessionStorage.removeItem('mc_tent'); } catch (x) {} location.reload(); };
+    }
+    return;
+  }
+  try { sessionStorage.removeItem('mc_tent'); } catch (x) {}
   firebase.initializeApp(cfg);
   auth = firebase.auth(); db = firebase.database();
   try { auth.languageCode = I18N.locale; } catch (e) {} // e-mails do Firebase (redefinir senha) no idioma do app
