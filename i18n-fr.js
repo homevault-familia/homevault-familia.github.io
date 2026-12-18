@@ -1029,7 +1029,7 @@ MCI18N.add('fr', {
  "Corrigido para ": "Corrigé à",
  "Quanto você ainda pode gastar <b>por dia</b>, de hoje até o fim do período, para fechar dentro do limite.<br><br>Conta: (limite − o que já gastou) ÷ dias que faltam.<br><br>Se já passou do limite, fica em zero.": "Combien vous pouvez encore dépenser <b>par jour</b>, d’aujourd’hui à la fin de la période, pour finir dans la limite.<br><br>Calcul : (limite − ce que vous avez déjà dépensé) ÷ jours restants.<br><br>Si vous avez déjà dépassé la limite, c’est zéro.",
  "Quanto você gastou <b>em média por dia</b> até agora neste período.<br><br>Conta: o que já gastou ÷ dias já passados (contando hoje).": "Combien vous avez dépensé <b>en moyenne par jour</b> jusqu’ici pendant cette période.<br><br>Calcul : ce que vous avez déjà dépensé ÷ jours écoulés (aujourd’hui compris).",
- "A diferença entre o <b>Real/dia</b> e o <b>Padrão/dia</b>.<br><br><span style=\"color:#dc2626\">Vermelho</span>: você está gastando mais por dia do que o limite permite.<br><span style=\"color:#16a34a\">Verde</span>: está gastando menos, sobra folga.": "La différence entre le <b>Réel/jour</b> et la <b>Cible/jour</b>.<br><br><span style=\"color:#dc2626\">Rouge</span> : vous dépensez plus par jour que la limite ne le permet.<br><span style=\"color:#16a34a\">Vert</span> : vous dépensez moins, il vous reste de la marge.",
+ "A diferença entre o <b>Real/dia</b> e o <b>Padrão/dia</b>.<br><br><span style=\"color:#dc2626\">Vermelho</span>: você está gastando mais por dia do que o limite permite.<br><span style=\"color:#16a34a\">Verde</span>: está gastando menos, sobra folga.": "La différence entre le <b>Dépensé/jour</b> et la <b>Cible/jour</b>.<br><br><span style=\"color:#dc2626\">Rouge</span> : vous dépensez plus par jour que la limite ne le permet.<br><span style=\"color:#16a34a\">Vert</span> : vous dépensez moins, il vous reste de la marge.",
  "Tempo × Gasto": "Temps × Dépensé",
  "<b>Tempo</b>: quanto do período já passou.<br><b>Gasto</b>: quanto do limite você já gastou.<br><br>Se a barra do Gasto está <b>na frente</b> da do Tempo, você está gastando mais rápido do que o período anda. Exemplo: metade do mês passou (50%) e já gastou 70% do limite.": "<b>Temps</b> : quelle part de la période est écoulée.<br><b>Dépensé</b> : quelle part de la limite vous avez déjà dépensée.<br><br>Si la barre Dépensé est <b>devant</b> celle du Temps, vous dépensez plus vite que la période n’avance. Exemple : la moitié du mois est passée (50 %) et vous avez déjà dépensé 70 % de la limite.",
  "Quanto ainda sobra do limite <b>hoje</b>: limite − o que já foi gasto no período.<br><br>Negativo (vermelho) = já passou do limite.": "Ce qui reste de la limite <b>aujourd’hui</b> : limite − ce qui a déjà été dépensé pendant la période.<br><br>Négatif (rouge) = limite déjà dépassée.",
@@ -1511,5 +1511,12 @@ MCI18N.add('fr', {
  "Retrospectiva {a}": "Rétrospective {a}",
  "Mais categorias": "Plus de catégories",
  "Carregando… tentando de novo": "Chargement… nouvel essai",
- "Não foi possível carregar o app. Confira a internet e tente de novo.": "Impossible de charger l’app. Vérifiez la connexion et réessayez."
+ "Não foi possível carregar o app. Confira a internet e tente de novo.": "Impossible de charger l’app. Vérifiez la connexion et réessayez.",
+ "meta/dia do período": "cible par jour (période)",
+ "Quanto o seu limite permite gastar <b>por dia</b> ao longo do período inteiro.<br><br>Conta: limite ÷ dias do período.": "Combien votre limite permet de dépenser <b>par jour</b> sur toute la période.<br><br>Calcul : limite ÷ jours de la période.",
+ "A diferença entre o <b>Gastou/dia</b> (sua média no período) e o <b>Pode gastar/dia</b> (o que o limite permite por dia no período).<br><br><span style=\"color:#dc2626\">Vermelho</span>: na média, você está gastando mais por dia do que o limite permite.<br><span style=\"color:#16a34a\">Verde</span>: está gastando menos, sobra folga.": "La différence entre le <b>Dépensé/jour</b> (votre moyenne sur la période) et le <b>Peut dépenser/jour</b> (ce que la limite permet par jour sur la période).<br><br><span style=\"color:#dc2626\">Rouge</span> : en moyenne, vous dépensez plus par jour que la limite ne le permet.<br><span style=\"color:#16a34a\">Vert</span> : vous dépensez moins, il reste de la marge.",
+ "Pode gastar/dia": "Peut dépenser/jour",
+ "Gastou/dia": "Dépensé/jour",
+ "Diferença/dia": "Écart/jour",
+ "sua média até hoje": "votre moyenne à ce jour"
 });

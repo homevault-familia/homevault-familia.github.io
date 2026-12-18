@@ -26,7 +26,7 @@ var T = I18N.T;
 })();
 I18N.traduzirPagina(document.body);
 
-var VERSAO = '2.35.69';
+var VERSAO = '2.35.70';
 // Ao mudar a VERSAO com algo que o usuário percebe, acrescente uma entrada NO TOPO de NOVIDADES (20/11/2026).
 var NOVIDADES = [
   { v: '2.35.0', d: '23/11/2026', itens: [
@@ -2783,7 +2783,7 @@ function atualizarProjecao() {
   var passados = Math.min(totalDias, Math.max(1, diasEntre(p.inicio, hj) + 1)), restantes = Math.max(0, totalDias - passados);
   var PF = projecaoFreq(p);
   var realDia = gasto / passados, projFinal = hj > p.fim ? gasto : gasto + PF.aindaVem, orcRest = lim - gasto;
-  var metaDia = restantes > 0 ? Math.max(0, orcRest) / restantes : 0, desvio = realDia - metaDia;
+  var metaDia = lim / totalDias, desvio = realDia - metaDia;
   var pctTempo = passados / totalDias * 100, pctGasto = Math.min(120, gasto / lim * 100);
   function fmtD(v) { return formatar(Math.abs(v)); }
   $('proj-subtitle').textContent = T('Limite ') + formatar(lim) + T(' · Gasto: ') + formatar(gasto) + T(' · Livre ') + formatar(lim - gasto);
@@ -2791,8 +2791,8 @@ function atualizarProjecao() {
   if (projFinal > lim) { badge.textContent = T('⚠️ Vai exceder'); badge.className = 'proj-badge over'; }
   else if (desvio > metaDia * 0.15) { badge.textContent = '📈 Acima'; badge.className = 'proj-badge warn'; }
   else { badge.textContent = T('✅ No controle'); badge.className = 'proj-badge ok'; }
-  $('proj-padrao').textContent = orcRest <= 0 ? formatar(0) : fmtD(metaDia);
-  $('proj-padrao').nextElementSibling.textContent = orcRest <= 0 ? T('limite já passado') : T('meta/dia restante');
+  $('proj-padrao').textContent = fmtD(metaDia);
+  $('proj-padrao').nextElementSibling.textContent = T('meta/dia do período');
   $('proj-real').textContent = fmtD(realDia);
   $('proj-desvio').textContent = (desvio >= 0 ? '+' : '−') + fmtD(desvio);
   $('proj-desvio').style.color = desvio > 0 ? '#f87171' : '#4ade80';
@@ -4614,10 +4614,10 @@ function mostrarConferencia() {
 
 // ═════════════════ AJUDA (?) E NOVIDADES (20/11/2026) ═════════════════
 var AJUDA = {
-  'proj-padrao': [T('Padrão/dia'), T('Quanto você ainda pode gastar <b>por dia</b>, de hoje até o fim do período, para fechar dentro do limite.<br><br>Conta: (limite − o que já gastou) ÷ dias que faltam.<br><br>Se já passou do limite, fica em zero.')],
+  'proj-padrao': [T('Pode gastar/dia'), T('Quanto o seu limite permite gastar <b>por dia</b> ao longo do período inteiro.<br><br>Conta: limite ÷ dias do período.')],
   'gastos-dia': [T('Gastos por dia'), T('Cada barra é o quanto a casa gastou <b>naquele dia</b>, dividida por categoria.<br><br>O gráfico <b>cresce semana a semana</b>: mostra só as semanas do período que já começaram, para as barras ficarem largas e fáceis de ler.<br><br><b>Cores</b>: cada categoria tem a sua cor no gráfico (veja a legenda em cima). Se o período tiver mais de 8 categorias com gasto, as menores aparecem somadas em <b style="color:#64748b">Outras</b>.<br>O valor em cima da barra aparece no dia de maior gasto e hoje.<br><b style="color:#9ca3af">Tracinho cinza</b>: dia sem gastos ou que ainda vai chegar.<br><br><b style="color:#16a34a">Linha verde</b>: quanto você ainda <b>pode gastar por dia</b> para fechar o período dentro do valor para gastar.<br>Conta: (valor para gastar − o que já gastou antes de hoje) ÷ dias que faltam, contando hoje.<br>Sem valor para gastar definido, a linha mostra a sua média por dia. Num período que já acabou, mostra o valor para gastar ÷ dias do período.<br><br><b>Média por dia</b>: o que já gastou ÷ dias já passados (contando hoje).<br><br><b>Toque numa barra</b> para ver o valor de cada categoria naquele dia. Para voltar ao gráfico completo, toque na mesma barra de novo, fora das barras ou no ✕.<br><br>Parcelas de parcelados não entram neste gráfico.')],
-  'proj-real': [T('Real/dia'), T('Quanto você gastou <b>em média por dia</b> até agora neste período.<br><br>Conta: o que já gastou ÷ dias já passados (contando hoje).')],
-  'proj-desvio': [T('Desvio'), T('A diferença entre o <b>Real/dia</b> e o <b>Padrão/dia</b>.<br><br><span style="color:#dc2626">Vermelho</span>: você está gastando mais por dia do que o limite permite.<br><span style="color:#16a34a">Verde</span>: está gastando menos, sobra folga.')],
+  'proj-real': [T('Gastou/dia'), T('Quanto você gastou <b>em média por dia</b> até agora neste período.<br><br>Conta: o que já gastou ÷ dias já passados (contando hoje).')],
+  'proj-desvio': [T('Diferença/dia'), T('A diferença entre o <b>Gastou/dia</b> (sua média no período) e o <b>Pode gastar/dia</b> (o que o limite permite por dia no período).<br><br><span style="color:#dc2626">Vermelho</span>: na média, você está gastando mais por dia do que o limite permite.<br><span style="color:#16a34a">Verde</span>: está gastando menos, sobra folga.')],
   'proj-barras': [T('Tempo × Gasto'), T('<b>Tempo</b>: quanto do período já passou.<br><b>Gasto</b>: quanto do limite você já gastou.<br><br>Se a barra do Gasto está <b>na frente</b> da do Tempo, você está gastando mais rápido do que o período anda. Exemplo: metade do mês passou (50%) e já gastou 70% do limite.')],
   'proj-saldo': [T('Saldo real agora'), T('Quanto ainda sobra do limite <b>hoje</b>: limite − o que já foi gasto no período.<br><br>Negativo (vermelho) = já passou do limite.')],
   'proj-final': [T('Saldo no fim do período'), T('Quanto deve sobrar (ou faltar) <b>no último dia</b> do período, se você mantiver o seu costume de compras.<br><br>Conta: limite − (o que já gastou + o que ainda deve entrar). "O que ainda deve entrar" vem da sua frequência: veja o ? de "O que ainda deve entrar".')],

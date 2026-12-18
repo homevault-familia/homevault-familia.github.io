@@ -1029,7 +1029,7 @@ MCI18N.add('en', {
  "Corrigido para ": "Changed to",
  "Quanto você ainda pode gastar <b>por dia</b>, de hoje até o fim do período, para fechar dentro do limite.<br><br>Conta: (limite − o que já gastou) ÷ dias que faltam.<br><br>Se já passou do limite, fica em zero.": "How much you can still spend <b>per day</b>, from today to the end of the period, to finish within the limit.<br><br>Formula: (limit − what you already spent) ÷ days left.<br><br>If you’re already over the limit, it shows zero.",
  "Quanto você gastou <b>em média por dia</b> até agora neste período.<br><br>Conta: o que já gastou ÷ dias já passados (contando hoje).": "How much you spent <b>on average per day</b> so far in this period.<br><br>Formula: what you already spent ÷ days gone by (including today).",
- "A diferença entre o <b>Real/dia</b> e o <b>Padrão/dia</b>.<br><br><span style=\"color:#dc2626\">Vermelho</span>: você está gastando mais por dia do que o limite permite.<br><span style=\"color:#16a34a\">Verde</span>: está gastando menos, sobra folga.": "The difference between <b>Actual/day</b> and <b>Target/day</b>.<br><br><span style=\"color:#dc2626\">Red</span>: you’re spending more per day than the limit allows.<br><span style=\"color:#16a34a\">Green</span>: you’re spending less, so you have room.",
+ "A diferença entre o <b>Real/dia</b> e o <b>Padrão/dia</b>.<br><br><span style=\"color:#dc2626\">Vermelho</span>: você está gastando mais por dia do que o limite permite.<br><span style=\"color:#16a34a\">Verde</span>: está gastando menos, sobra folga.": "The difference between <b>Spent/day</b> and <b>Target/day</b>.<br><br><span style=\"color:#dc2626\">Red</span>: you’re spending more per day than the limit allows.<br><span style=\"color:#16a34a\">Green</span>: you’re spending less, so you have room.",
  "Tempo × Gasto": "Time × Spent",
  "<b>Tempo</b>: quanto do período já passou.<br><b>Gasto</b>: quanto do limite você já gastou.<br><br>Se a barra do Gasto está <b>na frente</b> da do Tempo, você está gastando mais rápido do que o período anda. Exemplo: metade do mês passou (50%) e já gastou 70% do limite.": "<b>Time</b>: how much of the period has gone by.<br><b>Spent</b>: how much of the limit you’ve already spent.<br><br>If the Spent bar is <b>ahead</b> of the Time bar, you’re spending faster than the period is moving. Example: half the month has gone by (50%) and you’ve already spent 70% of the limit.",
  "Quanto ainda sobra do limite <b>hoje</b>: limite − o que já foi gasto no período.<br><br>Negativo (vermelho) = já passou do limite.": "How much of the limit is left <b>today</b>: limit − what has already been spent in the period.<br><br>Negative (red) = already over the limit.",
@@ -1511,5 +1511,12 @@ MCI18N.add('en', {
  "Retrospectiva {a}": "Year in review {a}",
  "Mais categorias": "More categories",
  "Carregando… tentando de novo": "Loading… trying again",
- "Não foi possível carregar o app. Confira a internet e tente de novo.": "Couldn’t load the app. Check your connection and try again."
+ "Não foi possível carregar o app. Confira a internet e tente de novo.": "Couldn’t load the app. Check your connection and try again.",
+ "meta/dia do período": "target per day (period)",
+ "Quanto o seu limite permite gastar <b>por dia</b> ao longo do período inteiro.<br><br>Conta: limite ÷ dias do período.": "How much your limit allows you to spend <b>per day</b> across the whole period.<br><br>Formula: limit ÷ days in the period.",
+ "A diferença entre o <b>Gastou/dia</b> (sua média no período) e o <b>Pode gastar/dia</b> (o que o limite permite por dia no período).<br><br><span style=\"color:#dc2626\">Vermelho</span>: na média, você está gastando mais por dia do que o limite permite.<br><span style=\"color:#16a34a\">Verde</span>: está gastando menos, sobra folga.": "The difference between <b>Spent/day</b> (your average in the period) and <b>Can spend/day</b> (what the limit allows per day in the period).<br><br><span style=\"color:#dc2626\">Red</span>: on average you are spending more per day than the limit allows.<br><span style=\"color:#16a34a\">Green</span>: you are spending less, with room to spare.",
+ "Pode gastar/dia": "Can spend/day",
+ "Gastou/dia": "Spent/day",
+ "Diferença/dia": "Difference/day",
+ "sua média até hoje": "your average so far"
 });
